@@ -3,6 +3,7 @@
  * sample trades, signals, positions, settings, and wallet ledger entries.
  */
 import { db } from "@workspace/db";
+import { logger } from "./lib/logger";
 import {
   instrumentsTable,
   tradingSettingsTable,
@@ -43,7 +44,7 @@ const NIFTY_STOCKS = [
 ];
 
 async function seed() {
-  console.log("🌱 Starting seed...");
+  logger.info("Starting seed");
 
   // Clear existing data
   await db.delete(walletLedgerTable);
@@ -54,7 +55,7 @@ async function seed() {
   await db.delete(tradingSessionsTable);
   await db.delete(instrumentsTable);
   await db.delete(tradingSettingsTable);
-  console.log("✓ Cleared existing data");
+  logger.info("Cleared existing data");
 
   // Seed settings
   const [settings] = await db
@@ -72,7 +73,7 @@ async function seed() {
       tradingMode: "paper",
     })
     .returning();
-  console.log("✓ Settings seeded");
+  logger.info("Settings seeded");
 
   // Seed instruments
   const now = new Date();
@@ -112,7 +113,7 @@ async function seed() {
     };
   });
   const instruments = await db.insert(instrumentsTable).values(instrumentValues).returning();
-  console.log(`✓ Seeded ${instruments.length} instruments`);
+  logger.info({ count: instruments.length }, "Seeded instruments");
 
   // Seed a session for today
   const today = now.toISOString().slice(0, 10);
@@ -135,7 +136,7 @@ async function seed() {
       startedAt: sessionStart,
     })
     .returning();
-  console.log("✓ Session seeded");
+  logger.info("Session seeded");
 
   // Helper: pick 5 random instruments for signals/trades
   const shuffled = [...instruments].sort(() => Math.random() - 0.5);
@@ -166,7 +167,7 @@ async function seed() {
     };
   });
   await db.insert(signalsTable).values(signalValues);
-  console.log("✓ Signals seeded");
+  logger.info("Signals seeded");
 
   // Seed completed trades (historical data over past 2 weeks)
   const tradeValues = [];
@@ -214,7 +215,7 @@ async function seed() {
   if (tradeValues.length > 0) {
     await db.insert(tradesTable).values(tradeValues);
   }
-  console.log(`✓ Seeded ${tradeValues.length} historical trades`);
+  logger.info({ count: tradeValues.length }, "Seeded historical trades");
 
   // Seed 2 active positions
   const posValues = positionInstruments.map((inst, i) => {
@@ -247,7 +248,7 @@ async function seed() {
     };
   });
   const positions = await db.insert(positionsTable).values(posValues).returning();
-  console.log("✓ Positions seeded");
+  logger.info("Positions seeded");
 
   // Seed wallet ledger
   const ledgerEntries = [
@@ -256,13 +257,13 @@ async function seed() {
     { type: "profit_recorded" as const, amount: "342.50", description: "Realized P&L from today's closed trades", runningBalance: (50000 - parseFloat(posValues[0]?.positionValue ?? "0") + 342.50).toFixed(2) },
   ];
   await db.insert(walletLedgerTable).values(ledgerEntries);
-  console.log("✓ Wallet ledger seeded");
+  logger.info("Wallet ledger seeded");
 
-  console.log("\n✅ Seed complete!");
+  logger.info("Seed complete");
   process.exit(0);
 }
 
 seed().catch((err) => {
-  console.error("Seed failed:", err);
+  logger.error({ err }, "Seed failed");
   process.exit(1);
 });

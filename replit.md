@@ -1,4 +1,4 @@
-# [Project name]
+# AI Trade Bot
 
 _Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
 
@@ -10,6 +10,15 @@ _Replace the heading above with the project's name, and this line with one sente
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- Groww data: `MARKET_DATA_PROVIDER=groww` and server-only
+  `GROWW_ACCESS_TOKEN`; `GROWW_API_BASE_URL` is an optional test override.
+- Demo data is opt-in only with `MARKET_DATA_PROVIDER=demo`.
+- Optional model service: `MODEL_SERVICE_URL` and server-only
+  `MODEL_SERVICE_TOKEN`; without it, the model is marked `heuristic-demo-v1`.
+- Paper controls: `PAPER_INITIAL_BALANCE`, `PAPER_SLIPPAGE_BPS`,
+  `PAPER_DAILY_LOSS_LIMIT`, `PAPER_DAILY_PROFIT_CAP`,
+  `PAPER_MAX_POSITIONS`, and `PAPER_MAX_TRADES`.
+- `LIVE_EXECUTION_ENABLED` defaults false. No live broker order transport exists.
 
 ## Stack
 

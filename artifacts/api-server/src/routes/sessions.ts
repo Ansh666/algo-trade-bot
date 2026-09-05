@@ -24,7 +24,27 @@ router.get("/sessions/today", async (req, res): Promise<void> => {
     .limit(1);
 
   if (!session) {
-    res.status(404).json({ error: "No session for today" });
+    const [settings] = await db
+      .select()
+      .from(tradingSettingsTable)
+      .orderBy(desc(tradingSettingsTable.id))
+      .limit(1);
+    res.json(GetTodaySessionResponse.parse({
+      id: 0,
+      date: today,
+      status: "idle",
+      mode: "paper",
+      realizedPnl: 0,
+      unrealizedPnl: 0,
+      tradeCount: 0,
+      winCount: 0,
+      lossCount: 0,
+      dailyLossLimit: Number(settings?.dailyMaxLoss ?? process.env.PAPER_DAILY_LOSS_LIMIT ?? 2_000),
+      dailyProfitCap: Number(settings?.dailyProfitCap ?? process.env.PAPER_DAILY_PROFIT_CAP ?? 4_000),
+      allocatedCapital: Number(settings?.allocatedCapital ?? process.env.PAPER_INITIAL_BALANCE ?? 100_000),
+      startedAt: new Date().toISOString(),
+      stoppedAt: null,
+    }));
     return;
   }
   res.json(GetTodaySessionResponse.parse(normalizeApiData(session)));

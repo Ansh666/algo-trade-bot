@@ -16,6 +16,167 @@ export const HealthCheckResponse = zod.object({
 })
 
 
+export const GetTradingSystemStatusResponse = zod.object({
+  "mode": zod.enum(['paper']),
+  "liveExecutionEnabled": zod.boolean(),
+  "sessionActive": zod.boolean(),
+  "emergencyStopped": zod.boolean(),
+  "provider": zod.string(),
+  "demo": zod.boolean(),
+  "marketLoopRunning": zod.boolean()
+})
+
+
+export const TestMarketDataProviderResponse = zod.object({
+  "connected": zod.boolean(),
+  "provider": zod.string(),
+  "isDemo": zod.boolean(),
+  "message": zod.string()
+})
+
+
+
+export const syncMarketHistoryBodyIntervalMinutesDefault = 5;
+export const syncMarketHistoryBodyIntervalMinutesMax = 1440;
+
+
+
+export const SyncMarketHistoryBody = zod.object({
+  "symbol": zod.string().min(1),
+  "from": zod.coerce.date(),
+  "to": zod.coerce.date(),
+  "intervalMinutes": zod.number().min(1).max(syncMarketHistoryBodyIntervalMinutesMax).default(syncMarketHistoryBodyIntervalMinutesDefault)
+})
+
+export const SyncMarketHistoryResponse = zod.object({
+  "symbol": zod.string(),
+  "provider": zod.string(),
+  "isDemo": zod.boolean(),
+  "candles": zod.number()
+})
+
+
+export const StartPaperSessionResponse = zod.object({
+  "active": zod.boolean(),
+  "emergencyStopped": zod.boolean(),
+  "openPositions": zod.number(),
+  "availableBalance": zod.number(),
+  "realizedPnl": zod.number()
+})
+
+
+export const StopPaperSessionResponse = zod.object({
+  "active": zod.boolean(),
+  "emergencyStopped": zod.boolean(),
+  "openPositions": zod.number(),
+  "availableBalance": zod.number(),
+  "realizedPnl": zod.number()
+})
+
+
+export const EmergencyStopPaperSessionResponse = zod.object({
+  "active": zod.boolean(),
+  "emergencyStopped": zod.boolean(),
+  "openPositions": zod.number(),
+  "availableBalance": zod.number(),
+  "realizedPnl": zod.number()
+})
+
+
+
+
+export const submitPaperOrderBodyStopLossExclusiveMin = 0;
+
+export const submitPaperOrderBodyTargetExclusiveMin = 0;
+
+
+
+export const SubmitPaperOrderBody = zod.object({
+  "symbol": zod.string().min(1),
+  "side": zod.enum(['buy', 'sell']),
+  "quantity": zod.number().min(1),
+  "stopLoss": zod.number().gt(submitPaperOrderBodyStopLossExclusiveMin),
+  "target": zod.number().gt(submitPaperOrderBodyTargetExclusiveMin)
+})
+
+export const SubmitPaperOrderResponse = zod.object({
+  "id": zod.number(),
+  "symbol": zod.string(),
+  "side": zod.enum(['buy', 'sell']),
+  "quantity": zod.number(),
+  "fillPrice": zod.number(),
+  "charges": zod.number(),
+  "status": zod.enum(['filled']),
+  "demo": zod.boolean()
+})
+
+
+export const listRecentStrategyDecisionsQueryLimitDefault = 50;
+export const listRecentStrategyDecisionsQueryLimitMax = 200;
+
+
+
+export const ListRecentStrategyDecisionsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listRecentStrategyDecisionsQueryLimitMax).default(listRecentStrategyDecisionsQueryLimitDefault)
+})
+
+export const ListRecentStrategyDecisionsResponseItem = zod.object({
+  "id": zod.number(),
+  "symbol": zod.string(),
+  "strategy": zod.string(),
+  "regime": zod.string(),
+  "score": zod.number(),
+  "action": zod.enum(['buy', 'sell', 'hold']),
+  "reason": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+export const ListRecentStrategyDecisionsResponse = zod.array(ListRecentStrategyDecisionsResponseItem)
+
+
+export const listRecentModelPredictionsQueryLimitDefault = 50;
+export const listRecentModelPredictionsQueryLimitMax = 200;
+
+
+
+export const ListRecentModelPredictionsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listRecentModelPredictionsQueryLimitMax).default(listRecentModelPredictionsQueryLimitDefault)
+})
+
+export const ListRecentModelPredictionsResponseItem = zod.object({
+  "id": zod.number(),
+  "symbol": zod.string(),
+  "modelVersion": zod.string(),
+  "isHeuristic": zod.boolean(),
+  "direction": zod.enum(['long', 'short', 'flat']),
+  "confidence": zod.number(),
+  "createdAt": zod.coerce.date()
+})
+export const ListRecentModelPredictionsResponse = zod.array(ListRecentModelPredictionsResponseItem)
+
+
+export const listRecentPaperFillsQueryLimitDefault = 50;
+export const listRecentPaperFillsQueryLimitMax = 200;
+
+
+
+export const ListRecentPaperFillsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listRecentPaperFillsQueryLimitMax).default(listRecentPaperFillsQueryLimitDefault)
+})
+
+export const ListRecentPaperFillsResponseItem = zod.object({
+  "id": zod.number(),
+  "paperOrderId": zod.number(),
+  "symbol": zod.string(),
+  "side": zod.enum(['buy', 'sell']),
+  "quantity": zod.number(),
+  "price": zod.number(),
+  "charges": zod.number(),
+  "slippageBps": zod.number(),
+  "createdAt": zod.coerce.date()
+})
+export const ListRecentPaperFillsResponse = zod.array(ListRecentPaperFillsResponseItem)
+
+
 /**
  * @summary Get today's trading session
  */

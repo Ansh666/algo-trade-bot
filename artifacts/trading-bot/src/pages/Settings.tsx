@@ -52,19 +52,12 @@ export default function Settings() {
   useEffect(() => {
     if (settings && initializedId.current !== settings.id) {
       initializedId.current = settings.id;
-      form.reset(settings);
+      form.reset({ ...settings, tradingMode: "paper" });
     }
   }, [settings, form]);
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
-    if (values.tradingMode === "live" && settings?.tradingMode === "paper") {
-      if (!confirm("WARNING: Switching to LIVE mode means real money will be traded. Proceed?")) {
-        form.setValue("tradingMode", "paper");
-        return;
-      }
-    }
-
-    updateSettings.mutate({ data: values }, {
+    updateSettings.mutate({ data: { ...values, tradingMode: "paper" } }, {
       onSuccess: () => {
         toast({ title: "Settings updated successfully" });
         queryClient.invalidateQueries({ queryKey: getGetSettingsQueryKey() });
@@ -81,7 +74,7 @@ export default function Settings() {
     <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-300">
       <div>
         <h2 className="text-2xl font-bold tracking-tight">Trading Mandate</h2>
-        <p className="text-muted-foreground">Configure risk limits, position sizing, and modes.</p>
+        <p className="text-muted-foreground">Configure paper-execution risk limits and position sizing.</p>
       </div>
 
       <Form {...form}>
@@ -94,29 +87,13 @@ export default function Settings() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
-              <FormField
-                control={form.control}
-                name="tradingMode"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4 bg-muted/20">
-                    <div className="space-y-0.5">
-                      <FormLabel className="text-base">Trading Mode</FormLabel>
-                      <FormDescription>
-                        {field.value === "live" ? 
-                          <span className="text-destructive font-bold">LIVE MONEY ACTIVE</span> : 
-                          <span className="text-warning font-bold">PAPER TRADING ONLY</span>}
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={field.value === "live"}
-                        onCheckedChange={(checked) => field.onChange(checked ? "live" : "paper")}
-                        className={field.value === "live" ? "bg-destructive" : ""}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
+              <div className="flex flex-row items-center justify-between rounded-lg border p-4 bg-muted/20">
+                <div className="space-y-0.5">
+                  <FormLabel className="text-base">Trading Mode</FormLabel>
+                  <FormDescription>Paper trading only. Real-money execution cannot be enabled from this browser.</FormDescription>
+                </div>
+                <span className="text-warning font-bold text-sm">PAPER ONLY</span>
+              </div>
 
               <FormField
                 control={form.control}
@@ -126,7 +103,7 @@ export default function Settings() {
                     <div className="space-y-0.5">
                       <FormLabel className="text-base">Auto-Execution</FormLabel>
                       <FormDescription>
-                        Allow bot to place orders without manual approval.
+                        Allow the bot to place simulated paper orders without manual approval.
                       </FormDescription>
                     </div>
                     <FormControl>

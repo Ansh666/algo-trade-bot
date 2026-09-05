@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { desc } from "drizzle-orm";
-import { db, walletLedgerTable, tradingSettingsTable, positionsTable, tradingSessionsTable } from "@workspace/db";
-import { inArray, eq, gte } from "drizzle-orm";
+import { db, paperAccountsTable, paperLedgerTable, positionsTable, tradingSessionsTable } from "@workspace/db";
+import { and, inArray, eq, isNotNull } from "drizzle-orm";
 import {
   GetWalletResponse,
   ListWalletLedgerQueryParams,
@@ -18,19 +18,14 @@ function todayStart(): Date {
 }
 
 router.get("/wallet", async (req, res): Promise<void> => {
-  const [settings] = await db
-    .select()
-    .from(tradingSettingsTable)
-    .orderBy(desc(tradingSettingsTable.id))
-    .limit(1);
-
-  const allocatedBalance = parseFloat(settings?.allocatedCapital?.toString() ?? "10000");
+  const [account] = await db.select().from(paperAccountsTable).orderBy(desc(paperAccountsTable.id)).limit(1);
+  const allocatedBalance = parseFloat(account?.initialBalance?.toString() ?? "0");
 
   // Get active positions to compute reserved and unrealized
   const activePositions = await db
     .select()
     .from(positionsTable)
-    .where(
+    .where(and(
       inArray(positionsTable.status, [
         "entry_submitted",
         "entry_filled",
@@ -38,8 +33,8 @@ router.get("/wallet", async (req, res): Promise<void> => {
         "protected",
         "trailing_active",
         "exit_submitted",
-      ])
-    );
+      ]), isNotNull(positionsTable.paperOrderId)
+    ));
 
   const reservedBalance = activePositions.reduce(
     (sum, p) => sum + parseFloat(p.positionValue?.toString() ?? "0"),
@@ -59,9 +54,9 @@ router.get("/wallet", async (req, res): Promise<void> => {
     .orderBy(desc(tradingSessionsTable.id))
     .limit(1);
 
-  const realizedUnsettledPnl = parseFloat(session?.realizedPnl?.toString() ?? "0");
-  const settledBalance = allocatedBalance;
-  const availableBalance = allocatedBalance - reservedBalance;
+  const realizedUnsettledPnl = parseFloat(account?.realizedPnl?.toString() ?? "0");
+  const settledBalance = parseFloat(account?.cashBalance?.toString() ?? "0");
+  const availableBalance = settledBalance - parseFloat(account?.reservedBalance?.toString() ?? "0");
   const withdrawableBalance = Math.max(0, realizedUnsettledPnl);
   const dailyPnl = realizedUnsettledPnl + unrealizedPnl;
   const dailyPnlPercent = allocatedBalance > 0 ? (dailyPnl / allocatedBalance) * 100 : 0;
@@ -91,11 +86,15 @@ router.get("/wallet/ledger", async (req, res): Promise<void> => {
 
   const entries = await db
     .select()
-    .from(walletLedgerTable)
-    .orderBy(desc(walletLedgerTable.createdAt))
+    .from(paperLedgerTable)
+    .orderBy(desc(paperLedgerTable.createdAt))
     .limit(limit);
 
-  res.json(ListWalletLedgerResponse.parse(normalizeApiData(entries)));
+  const legacyType = (type: string) => type === "reserve" ? "position_reserved" : type === "release" ? "position_released" : type === "pnl" ? "profit_recorded" : "allocation_created";
+  res.json(ListWalletLedgerResponse.parse(normalizeApiData(entries.map((entry) => ({
+    id: entry.id, type: legacyType(entry.type), amount: entry.amount, description: entry.description,
+    runningBalance: entry.balanceAfter, createdAt: entry.createdAt,
+  })))));
 });
 
 export default router;

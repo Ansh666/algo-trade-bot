@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { desc, gte, inArray, eq, and } from "drizzle-orm";
-import { db, tradingSessionsTable, tradingSettingsTable, positionsTable, signalsTable, tradesTable } from "@workspace/db";
+import { desc, gte, inArray, eq, and, isNotNull } from "drizzle-orm";
+import { db, tradingSessionsTable, tradingSettingsTable, positionsTable, signalsTable, tradesTable, paperAccountsTable } from "@workspace/db";
 import {
   GetDashboardResponse,
   GetPerformanceQueryParams,
@@ -29,19 +29,21 @@ router.get("/dashboard", async (req, res): Promise<void> => {
   const today = new Date().toISOString().slice(0, 10);
 
   // Run all queries in parallel
-  const [sessionResult, settingsResult, activePositions, pendingSignals, todaySignals, todayTrades, recentTrades] =
+  const [sessionResult, settingsResult, accountResult, activePositions, pendingSignals, todaySignals, todayTrades, recentTrades] =
     await Promise.all([
       db.select().from(tradingSessionsTable).where(eq(tradingSessionsTable.date, today)).orderBy(desc(tradingSessionsTable.id)).limit(1),
       db.select().from(tradingSettingsTable).orderBy(desc(tradingSettingsTable.id)).limit(1),
-      db.select().from(positionsTable).where(inArray(positionsTable.status, [...ACTIVE_POSITION_STATUSES])),
+      db.select().from(paperAccountsTable).orderBy(desc(paperAccountsTable.id)).limit(1),
+      db.select().from(positionsTable).where(and(inArray(positionsTable.status, [...ACTIVE_POSITION_STATUSES]), isNotNull(positionsTable.paperOrderId))),
       db.select().from(signalsTable).where(and(eq(signalsTable.status, "pending"), gte(signalsTable.createdAt, todayStart()))),
       db.select().from(signalsTable).where(and(eq(signalsTable.status, "pending"), gte(signalsTable.createdAt, todayStart()))).orderBy(desc(signalsTable.score)).limit(5),
-      db.select().from(tradesTable).where(gte(tradesTable.exitAt, todayStart())),
-      db.select().from(tradesTable).orderBy(desc(tradesTable.exitAt)).limit(5),
+      db.select().from(tradesTable).where(and(gte(tradesTable.exitAt, todayStart()), isNotNull(tradesTable.paperOrderId))),
+      db.select().from(tradesTable).where(isNotNull(tradesTable.paperOrderId)).orderBy(desc(tradesTable.exitAt)).limit(5),
     ]);
 
   const settings = settingsResult[0];
-  const allocatedCapital = parseFloat(settings?.allocatedCapital?.toString() ?? "10000");
+  const account = accountResult[0];
+  const allocatedCapital = parseFloat(account?.initialBalance?.toString() ?? settings?.allocatedCapital?.toString() ?? "0");
 
   // Build or derive a session object
   let session = sessionResult[0];
@@ -53,6 +55,9 @@ router.get("/dashboard", async (req, res): Promise<void> => {
       date: today,
       status: "idle" as const,
       mode: (settings?.tradingMode as "paper" | "live") ?? "paper",
+      emergencyStopped: false,
+      provider: process.env.MARKET_DATA_PROVIDER ?? "groww",
+      lastHeartbeatAt: null,
       realizedPnl: "0",
       unrealizedPnl: "0",
       tradeCount: 0,
@@ -67,18 +72,18 @@ router.get("/dashboard", async (req, res): Promise<void> => {
     };
   }
 
-  const reservedBalance = activePositions.reduce((sum, p) => sum + parseFloat(p.positionValue?.toString() ?? "0"), 0);
+  const reservedBalance = parseFloat(account?.reservedBalance?.toString() ?? "0");
   const unrealizedPnl = activePositions.reduce((sum, p) => sum + parseFloat(p.unrealizedPnl?.toString() ?? "0"), 0);
-  const realizedUnsettledPnl = parseFloat(session.realizedPnl?.toString() ?? "0");
+  const realizedUnsettledPnl = parseFloat(account?.realizedPnl?.toString() ?? session.realizedPnl?.toString() ?? "0");
   const dailyPnl = realizedUnsettledPnl + unrealizedPnl;
 
   const wallet = {
     allocatedBalance: allocatedCapital,
-    availableBalance: allocatedCapital - reservedBalance,
+    availableBalance: parseFloat(account?.cashBalance?.toString() ?? "0") - reservedBalance,
     reservedBalance,
     unrealizedPnl,
     realizedUnsettledPnl,
-    settledBalance: allocatedCapital,
+    settledBalance: parseFloat(account?.cashBalance?.toString() ?? "0"),
     withdrawableBalance: Math.max(0, realizedUnsettledPnl),
     dailyPnl,
     dailyPnlPercent: allocatedCapital > 0 ? (dailyPnl / allocatedCapital) * 100 : 0,

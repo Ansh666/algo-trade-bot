@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db, positionsTable } from "@workspace/db";
 import {
   ListPositionsResponse,
@@ -25,7 +25,7 @@ router.get("/positions", async (req, res): Promise<void> => {
   const positions = await db
     .select()
     .from(positionsTable)
-    .where(inArray(positionsTable.status, [...ACTIVE_STATUSES]));
+    .where(and(inArray(positionsTable.status, [...ACTIVE_STATUSES]), isNotNull(positionsTable.paperOrderId)));
   res.json(ListPositionsResponse.parse(normalizeApiData(positions)));
 });
 
@@ -39,7 +39,7 @@ router.get("/positions/:id", async (req, res): Promise<void> => {
   const [position] = await db
     .select()
     .from(positionsTable)
-    .where(eq(positionsTable.id, params.data.id));
+    .where(and(eq(positionsTable.id, params.data.id), isNotNull(positionsTable.paperOrderId)));
 
   if (!position) {
     res.status(404).json({ error: "Position not found" });

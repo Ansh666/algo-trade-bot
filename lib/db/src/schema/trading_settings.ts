@@ -14,6 +14,8 @@ export const tradingSettingsTable = pgTable("trading_settings", {
   minRewardRiskRatio: numeric("min_reward_risk_ratio", { precision: 4, scale: 2 }).notNull().default("2"),
   autoTradingEnabled: boolean("auto_trading_enabled").notNull().default(false),
   tradingMode: text("trading_mode", { enum: ["paper", "live"] }).notNull().default("paper"),
+  slippageBps: numeric("slippage_bps", { precision: 8, scale: 3 }).notNull().default("5"),
+  trailingStopPercent: numeric("trailing_stop_percent", { precision: 8, scale: 4 }).notNull().default("0.5"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

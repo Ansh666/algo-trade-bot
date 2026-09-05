@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, desc, gte } from "drizzle-orm";
+import { and, eq, desc, gte, isNotNull } from "drizzle-orm";
 import { db, tradesTable } from "@workspace/db";
 import {
   ListTradesQueryParams,
@@ -22,7 +22,7 @@ router.get("/trades/today", async (req, res): Promise<void> => {
   const trades = await db
     .select()
     .from(tradesTable)
-    .where(gte(tradesTable.exitAt, todayStart()))
+    .where(and(gte(tradesTable.exitAt, todayStart()), isNotNull(tradesTable.paperOrderId)))
     .orderBy(desc(tradesTable.exitAt));
   res.json(ListTodayTradesResponse.parse(normalizeApiData(trades)));
 });
@@ -37,6 +37,7 @@ router.get("/trades", async (req, res): Promise<void> => {
   const trades = await db
     .select()
     .from(tradesTable)
+    .where(isNotNull(tradesTable.paperOrderId))
     .orderBy(desc(tradesTable.exitAt))
     .limit(limit);
   res.json(ListTradesResponse.parse(normalizeApiData(trades)));
@@ -52,7 +53,7 @@ router.get("/trades/:id", async (req, res): Promise<void> => {
   const [trade] = await db
     .select()
     .from(tradesTable)
-    .where(eq(tradesTable.id, params.data.id));
+    .where(and(eq(tradesTable.id, params.data.id), isNotNull(tradesTable.paperOrderId)));
 
   if (!trade) {
     res.status(404).json({ error: "Trade not found" });

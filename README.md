@@ -26,7 +26,7 @@ This project is designed for **paper trading first**. It combines market indicat
 | Seeded sample NSE data | Available |
 | Virtual wallet and ledger | Available |
 | Risk and session settings | Available |
-| Live Upstox market data | Planned |
+| Groww live and historical market data | Available with server credential |
 | Live order execution | Planned |
 | Automated Parent/Child orchestration | Planned |
 
@@ -57,6 +57,12 @@ pnpm install
 
 Configure a PostgreSQL connection and session secret through your environment or Replit Secrets. Never commit `.env` files or credentials.
 
+Copy `.env.example` and set `GROWW_ACCESS_TOKEN` server-side. `MARKET_DATA_PROVIDER`
+defaults to `groww`; set it explicitly to `demo` only for deterministic demo data.
+Optional remote model inference uses `MODEL_SERVICE_URL` and
+`MODEL_SERVICE_TOKEN`; otherwise predictions are visibly versioned
+`heuristic-demo-v1`. These credentials are never returned by the API.
+
 Start the API server:
 
 ```bash
@@ -78,6 +84,9 @@ The schema is managed with Drizzle. The seed process creates the sample paper-tr
 ## Safety principles
 
 - Paper Mode is the default.
+- The paper broker is internal and never invokes the broker execution gateway.
+- `LIVE_EXECUTION_ENABLED` defaults to false. Even when true, no HTTP order
+  placement transport is implemented and the gateway throws.
 - Live Mode requires an explicit settings change and confirmation.
 - Every position should have a defined stop-loss before execution.
 - Daily loss limits and emergency controls should remain available.

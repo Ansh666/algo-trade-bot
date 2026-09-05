@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, desc } from "drizzle-orm";
+import { desc, isNotNull } from "drizzle-orm";
 import { db, ordersTable } from "@workspace/db";
 import {
   ListOrdersQueryParams,
@@ -20,6 +20,7 @@ router.get("/orders", async (req, res): Promise<void> => {
   const orders = await db
     .select()
     .from(ordersTable)
+    .where(isNotNull(ordersTable.paperOrderId))
     .orderBy(desc(ordersTable.createdAt))
     .limit(limit);
 

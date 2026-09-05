@@ -5,6 +5,162 @@
  * AI Trading Bot API - Intraday stock trading with risk management
  * OpenAPI spec version: 0.1.0
  */
+export type TradingSystemStatusMode = typeof TradingSystemStatusMode[keyof typeof TradingSystemStatusMode];
+
+
+export const TradingSystemStatusMode = {
+  paper: 'paper',
+} as const;
+
+export interface TradingSystemStatus {
+  mode: TradingSystemStatusMode;
+  liveExecutionEnabled: boolean;
+  sessionActive: boolean;
+  emergencyStopped: boolean;
+  provider: string;
+  demo: boolean;
+  marketLoopRunning: boolean;
+}
+
+export interface ProviderTestResult {
+  connected: boolean;
+  provider: string;
+  isDemo: boolean;
+  message: string;
+}
+
+export interface HistorySyncInput {
+  /** @minLength 1 */
+  symbol: string;
+  from: string;
+  to: string;
+  /**
+     * @minimum 1
+     * @maximum 1440
+     */
+  intervalMinutes?: number;
+}
+
+export interface HistorySyncResult {
+  symbol: string;
+  provider: string;
+  isDemo: boolean;
+  candles: number;
+}
+
+export interface PaperSessionStatus {
+  active: boolean;
+  emergencyStopped: boolean;
+  openPositions: number;
+  availableBalance: number;
+  realizedPnl: number;
+}
+
+export type PaperOrderInputSide = typeof PaperOrderInputSide[keyof typeof PaperOrderInputSide];
+
+
+export const PaperOrderInputSide = {
+  buy: 'buy',
+  sell: 'sell',
+} as const;
+
+export interface PaperOrderInput {
+  /** @minLength 1 */
+  symbol: string;
+  side: PaperOrderInputSide;
+  /** @minimum 1 */
+  quantity: number;
+  /** @exclusiveMinimum 0 */
+  stopLoss: number;
+  /** @exclusiveMinimum 0 */
+  target: number;
+}
+
+export type PaperOrderResultSide = typeof PaperOrderResultSide[keyof typeof PaperOrderResultSide];
+
+
+export const PaperOrderResultSide = {
+  buy: 'buy',
+  sell: 'sell',
+} as const;
+
+export type PaperOrderResultStatus = typeof PaperOrderResultStatus[keyof typeof PaperOrderResultStatus];
+
+
+export const PaperOrderResultStatus = {
+  filled: 'filled',
+} as const;
+
+export interface PaperOrderResult {
+  id: number;
+  symbol: string;
+  side: PaperOrderResultSide;
+  quantity: number;
+  fillPrice: number;
+  charges: number;
+  status: PaperOrderResultStatus;
+  demo: boolean;
+}
+
+export type StrategyDecisionAction = typeof StrategyDecisionAction[keyof typeof StrategyDecisionAction];
+
+
+export const StrategyDecisionAction = {
+  buy: 'buy',
+  sell: 'sell',
+  hold: 'hold',
+} as const;
+
+export interface StrategyDecision {
+  id: number;
+  symbol: string;
+  strategy: string;
+  regime: string;
+  score: number;
+  action: StrategyDecisionAction;
+  reason: string;
+  createdAt: string;
+}
+
+export type ModelPredictionDirection = typeof ModelPredictionDirection[keyof typeof ModelPredictionDirection];
+
+
+export const ModelPredictionDirection = {
+  long: 'long',
+  short: 'short',
+  flat: 'flat',
+} as const;
+
+export interface ModelPrediction {
+  id: number;
+  symbol: string;
+  modelVersion: string;
+  isHeuristic: boolean;
+  direction: ModelPredictionDirection;
+  confidence: number;
+  createdAt: string;
+}
+
+export type PaperFillSide = typeof PaperFillSide[keyof typeof PaperFillSide];
+
+
+export const PaperFillSide = {
+  buy: 'buy',
+  sell: 'sell',
+} as const;
+
+export interface PaperFill {
+  id: number;
+  paperOrderId: number;
+  symbol: string;
+  side: PaperFillSide;
+  quantity: number;
+  price: number;
+  charges: number;
+  slippageBps: number;
+  createdAt: string;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -394,6 +550,30 @@ export interface PerformanceStats {
   avgDurationSeconds: number;
   tradingDays: number;
 }
+
+export type ListRecentStrategyDecisionsParams = {
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+};
+
+export type ListRecentModelPredictionsParams = {
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+};
+
+export type ListRecentPaperFillsParams = {
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+};
 
 export type ListSignalsParams = {
 status?: ListSignalsStatus;

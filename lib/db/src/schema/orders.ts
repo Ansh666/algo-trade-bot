@@ -8,6 +8,8 @@ export const ordersTable = pgTable("orders", {
   instrumentId: integer("instrument_id").notNull().references(() => instrumentsTable.id),
   symbol: text("symbol").notNull(),
   positionId: integer("position_id"),
+  accountId: integer("account_id"),
+  paperOrderId: integer("paper_order_id"),
   orderType: text("order_type", { enum: ["market", "limit", "sl", "sl_market"] }).notNull(),
   side: text("side", { enum: ["buy", "sell"] }).notNull(),
   quantity: integer("quantity").notNull(),
@@ -19,6 +21,7 @@ export const ordersTable = pgTable("orders", {
     enum: ["pending", "open", "partially_filled", "complete", "rejected", "cancelled"],
   }).notNull().default("pending"),
   brokerOrderId: text("broker_order_id"),
+  executionMode: text("execution_mode", { enum: ["paper", "live"] }).notNull().default("paper"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

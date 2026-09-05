@@ -23,20 +23,33 @@ import type {
   DashboardSummary,
   GetPerformanceParams,
   HealthStatus,
+  HistorySyncInput,
+  HistorySyncResult,
   Instrument,
   InstrumentDetail,
   ListOrdersParams,
+  ListRecentModelPredictionsParams,
+  ListRecentPaperFillsParams,
+  ListRecentStrategyDecisionsParams,
   ListSignalsParams,
   ListTradesParams,
   ListWalletLedgerParams,
+  ModelPrediction,
   Order,
+  PaperFill,
+  PaperOrderInput,
+  PaperOrderResult,
+  PaperSessionStatus,
   PerformanceStats,
   Position,
+  ProviderTestResult,
   Signal,
+  StrategyDecision,
   Trade,
   TradingSession,
   TradingSettings,
   TradingSettingsUpdate,
+  TradingSystemStatus,
   WalletLedgerEntry,
   WalletSummary
 } from './api.schemas';
@@ -133,6 +146,701 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getHealthCheckQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetTradingSystemStatusUrl = () => {
+
+
+
+
+  return `/api/trading-system/status`
+}
+
+export const getTradingSystemStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<TradingSystemStatus> => {
+
+  return customFetch<TradingSystemStatus>(getGetTradingSystemStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTradingSystemStatusQueryKey = () => {
+    return [
+    `/api/trading-system/status`
+    ] as const;
+    }
+
+
+export const getGetTradingSystemStatusQueryOptions = <TData = Awaited<ReturnType<typeof getTradingSystemStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTradingSystemStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTradingSystemStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTradingSystemStatus>>> = ({ signal }) => getTradingSystemStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTradingSystemStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTradingSystemStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getTradingSystemStatus>>>
+export type GetTradingSystemStatusQueryError = ErrorType<unknown>
+
+
+
+export function useGetTradingSystemStatus<TData = Awaited<ReturnType<typeof getTradingSystemStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTradingSystemStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTradingSystemStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getTestMarketDataProviderUrl = () => {
+
+
+
+
+  return `/api/trading-system/provider/test`
+}
+
+export const testMarketDataProvider = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProviderTestResult> => {
+
+  return customFetch<ProviderTestResult>(getTestMarketDataProviderUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getTestMarketDataProviderMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testMarketDataProvider>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof testMarketDataProvider>>, TError,void, TContext> => {
+
+const mutationKey = ['testMarketDataProvider'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof testMarketDataProvider>>, void> = () => {
+
+
+          return  testMarketDataProvider(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TestMarketDataProviderMutationResult = NonNullable<Awaited<ReturnType<typeof testMarketDataProvider>>>
+
+    export type TestMarketDataProviderMutationError = ErrorType<unknown>
+
+    export const useTestMarketDataProvider = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testMarketDataProvider>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof testMarketDataProvider>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getTestMarketDataProviderMutationOptions(options));
+    }
+
+export const getSyncMarketHistoryUrl = () => {
+
+
+
+
+  return `/api/trading-system/history/sync`
+}
+
+export const syncMarketHistory = async (historySyncInput: HistorySyncInput, options?: Parameters<typeof customFetch>[1]): Promise<HistorySyncResult> => {
+
+  return customFetch<HistorySyncResult>(getSyncMarketHistoryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(historySyncInput)
+  }
+);}
+
+
+
+
+
+export const getSyncMarketHistoryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncMarketHistory>>, TError,{data: BodyType<HistorySyncInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncMarketHistory>>, TError,{data: BodyType<HistorySyncInput>}, TContext> => {
+
+const mutationKey = ['syncMarketHistory'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncMarketHistory>>, {data: BodyType<HistorySyncInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  syncMarketHistory(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncMarketHistoryMutationResult = NonNullable<Awaited<ReturnType<typeof syncMarketHistory>>>
+    export type SyncMarketHistoryMutationBody = BodyType<HistorySyncInput>
+    export type SyncMarketHistoryMutationError = ErrorType<unknown>
+
+    export const useSyncMarketHistory = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncMarketHistory>>, TError,{data: BodyType<HistorySyncInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof syncMarketHistory>>,
+        TError,
+        {data: BodyType<HistorySyncInput>},
+        TContext
+      > => {
+      return useMutation(getSyncMarketHistoryMutationOptions(options));
+    }
+
+export const getStartPaperSessionUrl = () => {
+
+
+
+
+  return `/api/paper/session/start`
+}
+
+export const startPaperSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<PaperSessionStatus> => {
+
+  return customFetch<PaperSessionStatus>(getStartPaperSessionUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartPaperSessionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startPaperSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startPaperSession>>, TError,void, TContext> => {
+
+const mutationKey = ['startPaperSession'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startPaperSession>>, void> = () => {
+
+
+          return  startPaperSession(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartPaperSessionMutationResult = NonNullable<Awaited<ReturnType<typeof startPaperSession>>>
+
+    export type StartPaperSessionMutationError = ErrorType<unknown>
+
+    export const useStartPaperSession = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startPaperSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof startPaperSession>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getStartPaperSessionMutationOptions(options));
+    }
+
+export const getStopPaperSessionUrl = () => {
+
+
+
+
+  return `/api/paper/session/stop`
+}
+
+export const stopPaperSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<PaperSessionStatus> => {
+
+  return customFetch<PaperSessionStatus>(getStopPaperSessionUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStopPaperSessionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stopPaperSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof stopPaperSession>>, TError,void, TContext> => {
+
+const mutationKey = ['stopPaperSession'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof stopPaperSession>>, void> = () => {
+
+
+          return  stopPaperSession(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StopPaperSessionMutationResult = NonNullable<Awaited<ReturnType<typeof stopPaperSession>>>
+
+    export type StopPaperSessionMutationError = ErrorType<unknown>
+
+    export const useStopPaperSession = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stopPaperSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof stopPaperSession>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getStopPaperSessionMutationOptions(options));
+    }
+
+export const getEmergencyStopPaperSessionUrl = () => {
+
+
+
+
+  return `/api/paper/session/emergency-stop`
+}
+
+export const emergencyStopPaperSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<PaperSessionStatus> => {
+
+  return customFetch<PaperSessionStatus>(getEmergencyStopPaperSessionUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getEmergencyStopPaperSessionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof emergencyStopPaperSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof emergencyStopPaperSession>>, TError,void, TContext> => {
+
+const mutationKey = ['emergencyStopPaperSession'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof emergencyStopPaperSession>>, void> = () => {
+
+
+          return  emergencyStopPaperSession(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EmergencyStopPaperSessionMutationResult = NonNullable<Awaited<ReturnType<typeof emergencyStopPaperSession>>>
+
+    export type EmergencyStopPaperSessionMutationError = ErrorType<unknown>
+
+    export const useEmergencyStopPaperSession = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof emergencyStopPaperSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof emergencyStopPaperSession>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getEmergencyStopPaperSessionMutationOptions(options));
+    }
+
+export const getSubmitPaperOrderUrl = () => {
+
+
+
+
+  return `/api/paper/orders`
+}
+
+export const submitPaperOrder = async (paperOrderInput: PaperOrderInput, options?: Parameters<typeof customFetch>[1]): Promise<PaperOrderResult> => {
+
+  return customFetch<PaperOrderResult>(getSubmitPaperOrderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(paperOrderInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitPaperOrderMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitPaperOrder>>, TError,{data: BodyType<PaperOrderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitPaperOrder>>, TError,{data: BodyType<PaperOrderInput>}, TContext> => {
+
+const mutationKey = ['submitPaperOrder'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitPaperOrder>>, {data: BodyType<PaperOrderInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  submitPaperOrder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitPaperOrderMutationResult = NonNullable<Awaited<ReturnType<typeof submitPaperOrder>>>
+    export type SubmitPaperOrderMutationBody = BodyType<PaperOrderInput>
+    export type SubmitPaperOrderMutationError = ErrorType<void>
+
+    export const useSubmitPaperOrder = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitPaperOrder>>, TError,{data: BodyType<PaperOrderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof submitPaperOrder>>,
+        TError,
+        {data: BodyType<PaperOrderInput>},
+        TContext
+      > => {
+      return useMutation(getSubmitPaperOrderMutationOptions(options));
+    }
+
+export const getListRecentStrategyDecisionsUrl = (params?: ListRecentStrategyDecisionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/trading-system/decisions?${stringifiedParams}` : `/api/trading-system/decisions`
+}
+
+export const listRecentStrategyDecisions = async (params?: ListRecentStrategyDecisionsParams, options?: Parameters<typeof customFetch>[1]): Promise<StrategyDecision[]> => {
+
+  return customFetch<StrategyDecision[]>(getListRecentStrategyDecisionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRecentStrategyDecisionsQueryKey = (params?: ListRecentStrategyDecisionsParams,) => {
+    return [
+    `/api/trading-system/decisions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRecentStrategyDecisionsQueryOptions = <TData = Awaited<ReturnType<typeof listRecentStrategyDecisions>>, TError = ErrorType<unknown>>(params?: ListRecentStrategyDecisionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRecentStrategyDecisions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRecentStrategyDecisionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRecentStrategyDecisions>>> = ({ signal }) => listRecentStrategyDecisions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecentStrategyDecisions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRecentStrategyDecisionsQueryResult = NonNullable<Awaited<ReturnType<typeof listRecentStrategyDecisions>>>
+export type ListRecentStrategyDecisionsQueryError = ErrorType<unknown>
+
+
+
+export function useListRecentStrategyDecisions<TData = Awaited<ReturnType<typeof listRecentStrategyDecisions>>, TError = ErrorType<unknown>>(
+ params?: ListRecentStrategyDecisionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRecentStrategyDecisions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRecentStrategyDecisionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListRecentModelPredictionsUrl = (params?: ListRecentModelPredictionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/trading-system/predictions?${stringifiedParams}` : `/api/trading-system/predictions`
+}
+
+export const listRecentModelPredictions = async (params?: ListRecentModelPredictionsParams, options?: Parameters<typeof customFetch>[1]): Promise<ModelPrediction[]> => {
+
+  return customFetch<ModelPrediction[]>(getListRecentModelPredictionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRecentModelPredictionsQueryKey = (params?: ListRecentModelPredictionsParams,) => {
+    return [
+    `/api/trading-system/predictions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRecentModelPredictionsQueryOptions = <TData = Awaited<ReturnType<typeof listRecentModelPredictions>>, TError = ErrorType<unknown>>(params?: ListRecentModelPredictionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRecentModelPredictions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRecentModelPredictionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRecentModelPredictions>>> = ({ signal }) => listRecentModelPredictions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecentModelPredictions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRecentModelPredictionsQueryResult = NonNullable<Awaited<ReturnType<typeof listRecentModelPredictions>>>
+export type ListRecentModelPredictionsQueryError = ErrorType<unknown>
+
+
+
+export function useListRecentModelPredictions<TData = Awaited<ReturnType<typeof listRecentModelPredictions>>, TError = ErrorType<unknown>>(
+ params?: ListRecentModelPredictionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRecentModelPredictions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRecentModelPredictionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListRecentPaperFillsUrl = (params?: ListRecentPaperFillsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/paper/fills?${stringifiedParams}` : `/api/paper/fills`
+}
+
+export const listRecentPaperFills = async (params?: ListRecentPaperFillsParams, options?: Parameters<typeof customFetch>[1]): Promise<PaperFill[]> => {
+
+  return customFetch<PaperFill[]>(getListRecentPaperFillsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRecentPaperFillsQueryKey = (params?: ListRecentPaperFillsParams,) => {
+    return [
+    `/api/paper/fills`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRecentPaperFillsQueryOptions = <TData = Awaited<ReturnType<typeof listRecentPaperFills>>, TError = ErrorType<unknown>>(params?: ListRecentPaperFillsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRecentPaperFills>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRecentPaperFillsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRecentPaperFills>>> = ({ signal }) => listRecentPaperFills(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecentPaperFills>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRecentPaperFillsQueryResult = NonNullable<Awaited<ReturnType<typeof listRecentPaperFills>>>
+export type ListRecentPaperFillsQueryError = ErrorType<unknown>
+
+
+
+export function useListRecentPaperFills<TData = Awaited<ReturnType<typeof listRecentPaperFills>>, TError = ErrorType<unknown>>(
+ params?: ListRecentPaperFillsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRecentPaperFills>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRecentPaperFillsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

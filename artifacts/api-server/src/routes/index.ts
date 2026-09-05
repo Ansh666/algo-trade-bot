@@ -9,6 +9,7 @@ import ordersRouter from "./orders";
 import walletRouter from "./wallet";
 import settingsRouter from "./settings";
 import dashboardRouter from "./dashboard";
+import tradingSystemRouter from "./trading-system";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(ordersRouter);
 router.use(walletRouter);
 router.use(settingsRouter);
 router.use(dashboardRouter);
+router.use(tradingSystemRouter);
 
 export default router;

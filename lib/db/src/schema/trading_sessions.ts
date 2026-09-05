@@ -1,4 +1,4 @@
-import { pgTable, serial, text, numeric, integer, timestamp, date } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, numeric, integer, timestamp, date, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -9,6 +9,9 @@ export const tradingSessionsTable = pgTable("trading_sessions", {
     enum: ["idle", "starting", "scanning", "trading", "profit_locked", "loss_locked", "closing", "closed", "failed"],
   }).notNull().default("idle"),
   mode: text("mode", { enum: ["paper", "live"] }).notNull().default("paper"),
+  emergencyStopped: boolean("emergency_stopped").notNull().default(false),
+  provider: text("provider").notNull().default("groww"),
+  lastHeartbeatAt: timestamp("last_heartbeat_at", { withTimezone: true }),
   realizedPnl: numeric("realized_pnl", { precision: 12, scale: 2 }).notNull().default("0"),
   unrealizedPnl: numeric("unrealized_pnl", { precision: 12, scale: 2 }).notNull().default("0"),
   tradeCount: integer("trade_count").notNull().default(0),

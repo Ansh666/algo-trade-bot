@@ -18,6 +18,7 @@ tags:
   - name: wallet
   - name: settings
   - name: dashboard
+  - name: trading-system
 
 paths:
   /healthz:
@@ -32,6 +33,125 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /trading-system/status:
+    get:
+      operationId: getTradingSystemStatus
+      tags: [trading-system]
+      responses:
+        "200":
+          description: Runtime safety and connectivity status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TradingSystemStatus" }
+  /trading-system/provider/test:
+    post:
+      operationId: testMarketDataProvider
+      tags: [trading-system]
+      responses:
+        "200":
+          description: Provider test result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderTestResult" }
+  /trading-system/history/sync:
+    post:
+      operationId: syncMarketHistory
+      tags: [trading-system]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HistorySyncInput" }
+      responses:
+        "200":
+          description: Normalized candle sync result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HistorySyncResult" }
+  /paper/session/start:
+    post:
+      operationId: startPaperSession
+      tags: [trading-system]
+      responses:
+        "200":
+          description: Paper session started
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaperSessionStatus" }
+  /paper/session/stop:
+    post:
+      operationId: stopPaperSession
+      tags: [trading-system]
+      responses:
+        "200":
+          description: Paper session stopped
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaperSessionStatus" }
+  /paper/session/emergency-stop:
+    post:
+      operationId: emergencyStopPaperSession
+      tags: [trading-system]
+      responses:
+        "200":
+          description: Trading halted and simulated positions closed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaperSessionStatus" }
+  /paper/orders:
+    post:
+      operationId: submitPaperOrder
+      tags: [trading-system]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaperOrderInput" }
+      responses:
+        "201":
+          description: Simulated order filled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaperOrderResult" }
+        "400":
+          description: Risk veto or invalid request
+  /trading-system/decisions:
+    get:
+      operationId: listRecentStrategyDecisions
+      tags: [trading-system]
+      parameters:
+        - { name: limit, in: query, schema: { type: number, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: Recent strategy decisions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/StrategyDecision" } }
+  /trading-system/predictions:
+    get:
+      operationId: listRecentModelPredictions
+      tags: [trading-system]
+      parameters:
+        - { name: limit, in: query, schema: { type: number, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: Recent model predictions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ModelPrediction" } }
+  /paper/fills:
+    get:
+      operationId: listRecentPaperFills
+      tags: [trading-system]
+      parameters:
+        - { name: limit, in: query, schema: { type: number, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: Recent paper fills
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/PaperFill" } }
 
   /sessions/today:
     get:
@@ -393,6 +513,107 @@ paths:
 
 components:
   schemas:
+    TradingSystemStatus:
+      type: object
+      required: [mode, liveExecutionEnabled, sessionActive, emergencyStopped, provider, demo, marketLoopRunning]
+      properties:
+        mode: { type: string, enum: [paper] }
+        liveExecutionEnabled: { type: boolean }
+        sessionActive: { type: boolean }
+        emergencyStopped: { type: boolean }
+        provider: { type: string }
+        demo: { type: boolean }
+        marketLoopRunning: { type: boolean }
+    ProviderTestResult:
+      type: object
+      required: [connected, provider, isDemo, message]
+      properties:
+        connected: { type: boolean }
+        provider: { type: string }
+        isDemo: { type: boolean }
+        message: { type: string }
+    HistorySyncInput:
+      type: object
+      required: [symbol, from, to]
+      properties:
+        symbol: { type: string, minLength: 1 }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        intervalMinutes: { type: number, minimum: 1, maximum: 1440, default: 5 }
+    HistorySyncResult:
+      type: object
+      required: [symbol, provider, isDemo, candles]
+      properties:
+        symbol: { type: string }
+        provider: { type: string }
+        isDemo: { type: boolean }
+        candles: { type: number }
+    PaperSessionStatus:
+      type: object
+      required: [active, emergencyStopped, openPositions, availableBalance, realizedPnl]
+      properties:
+        active: { type: boolean }
+        emergencyStopped: { type: boolean }
+        openPositions: { type: number }
+        availableBalance: { type: number }
+        realizedPnl: { type: number }
+    PaperOrderInput:
+      type: object
+      required: [symbol, side, quantity, stopLoss, target]
+      properties:
+        symbol: { type: string, minLength: 1 }
+        side: { type: string, enum: [buy, sell] }
+        quantity: { type: number, minimum: 1 }
+        stopLoss: { type: number, exclusiveMinimum: 0 }
+        target: { type: number, exclusiveMinimum: 0 }
+    PaperOrderResult:
+      type: object
+      required: [id, symbol, side, quantity, fillPrice, charges, status, demo]
+      properties:
+        id: { type: number }
+        symbol: { type: string }
+        side: { type: string, enum: [buy, sell] }
+        quantity: { type: number }
+        fillPrice: { type: number }
+        charges: { type: number }
+        status: { type: string, enum: [filled] }
+        demo: { type: boolean }
+    StrategyDecision:
+      type: object
+      required: [id, symbol, strategy, regime, score, action, reason, createdAt]
+      properties:
+        id: { type: number }
+        symbol: { type: string }
+        strategy: { type: string }
+        regime: { type: string }
+        score: { type: number }
+        action: { type: string, enum: [buy, sell, hold] }
+        reason: { type: string }
+        createdAt: { type: string, format: date-time }
+    ModelPrediction:
+      type: object
+      required: [id, symbol, modelVersion, isHeuristic, direction, confidence, createdAt]
+      properties:
+        id: { type: number }
+        symbol: { type: string }
+        modelVersion: { type: string }
+        isHeuristic: { type: boolean }
+        direction: { type: string, enum: [long, short, flat] }
+        confidence: { type: number }
+        createdAt: { type: string, format: date-time }
+    PaperFill:
+      type: object
+      required: [id, paperOrderId, symbol, side, quantity, price, charges, slippageBps, createdAt]
+      properties:
+        id: { type: number }
+        paperOrderId: { type: number }
+        symbol: { type: string }
+        side: { type: string, enum: [buy, sell] }
+        quantity: { type: number }
+        price: { type: number }
+        charges: { type: number }
+        slippageBps: { type: number }
+        createdAt: { type: string, format: date-time }
     HealthStatus:
       type: object
       required: [status]
