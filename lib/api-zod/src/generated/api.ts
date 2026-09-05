@@ -12,7 +12,17 @@ import * as zod from 'zod';
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
-  "status": zod.string()
+  "status": zod.enum(['ok', 'degraded']),
+  "database": zod.object({
+  "connected": zod.boolean(),
+  "message": zod.string().optional()
+}).optional(),
+  "marketData": zod.object({
+  "connected": zod.boolean(),
+  "provider": zod.string(),
+  "message": zod.string().optional(),
+  "lastSuccessAt": zod.coerce.date().nullish()
+}).optional()
 })
 
 
@@ -23,7 +33,9 @@ export const GetTradingSystemStatusResponse = zod.object({
   "emergencyStopped": zod.boolean(),
   "provider": zod.string(),
   "demo": zod.boolean(),
-  "marketLoopRunning": zod.boolean()
+  "marketLoopRunning": zod.boolean(),
+  "transport": zod.enum(['rest_polling']),
+  "streamingStatus": zod.enum(['unavailable'])
 })
 
 
@@ -31,7 +43,11 @@ export const TestMarketDataProviderResponse = zod.object({
   "connected": zod.boolean(),
   "provider": zod.string(),
   "isDemo": zod.boolean(),
-  "message": zod.string()
+  "message": zod.string(),
+  "transport": zod.enum(['rest_polling']),
+  "streamingStatus": zod.enum(['unavailable']),
+  "lastCheckedAt": zod.coerce.date(),
+  "lastSuccessAt": zod.coerce.date().nullish()
 })
 
 
@@ -56,30 +72,63 @@ export const SyncMarketHistoryResponse = zod.object({
 })
 
 
+
+
+
+
+export const StartPaperSessionBody = zod.object({
+  "testRunId": zod.number().min(1).optional(),
+  "accountId": zod.number().min(1).optional()
+})
+
 export const StartPaperSessionResponse = zod.object({
   "active": zod.boolean(),
+  "sessionId": zod.number().nullish(),
+  "testRunId": zod.number().nullish(),
+  "accountId": zod.number(),
   "emergencyStopped": zod.boolean(),
   "openPositions": zod.number(),
   "availableBalance": zod.number(),
-  "realizedPnl": zod.number()
+  "cashBalance": zod.number(),
+  "reservedBalance": zod.number(),
+  "invested": zod.number(),
+  "equity": zod.number(),
+  "realizedPnl": zod.number(),
+  "unrealizedPnl": zod.number()
 })
 
 
 export const StopPaperSessionResponse = zod.object({
   "active": zod.boolean(),
+  "sessionId": zod.number().nullish(),
+  "testRunId": zod.number().nullish(),
+  "accountId": zod.number(),
   "emergencyStopped": zod.boolean(),
   "openPositions": zod.number(),
   "availableBalance": zod.number(),
-  "realizedPnl": zod.number()
+  "cashBalance": zod.number(),
+  "reservedBalance": zod.number(),
+  "invested": zod.number(),
+  "equity": zod.number(),
+  "realizedPnl": zod.number(),
+  "unrealizedPnl": zod.number()
 })
 
 
 export const EmergencyStopPaperSessionResponse = zod.object({
   "active": zod.boolean(),
+  "sessionId": zod.number().nullish(),
+  "testRunId": zod.number().nullish(),
+  "accountId": zod.number(),
   "emergencyStopped": zod.boolean(),
   "openPositions": zod.number(),
   "availableBalance": zod.number(),
-  "realizedPnl": zod.number()
+  "cashBalance": zod.number(),
+  "reservedBalance": zod.number(),
+  "invested": zod.number(),
+  "equity": zod.number(),
+  "realizedPnl": zod.number(),
+  "unrealizedPnl": zod.number()
 })
 
 
@@ -175,6 +224,152 @@ export const ListRecentPaperFillsResponseItem = zod.object({
   "createdAt": zod.coerce.date()
 })
 export const ListRecentPaperFillsResponse = zod.array(ListRecentPaperFillsResponseItem)
+
+
+export const ListPaperAccountsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "currency": zod.string(),
+  "initialBalance": zod.number(),
+  "cashBalance": zod.number(),
+  "reservedBalance": zod.number(),
+  "realizedPnl": zod.number(),
+  "chargesPaid": zod.number(),
+  "status": zod.enum(['active', 'archived']),
+  "archivedAt": zod.coerce.date().nullish(),
+  "replacedByAccountId": zod.number().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const ListPaperAccountsResponse = zod.array(ListPaperAccountsResponseItem)
+
+
+export const createPaperAccountBodyNameMax = 100;
+
+export const createPaperAccountBodyInitialBalanceMin = 1000;
+
+
+
+export const CreatePaperAccountBody = zod.object({
+  "name": zod.string().min(1).max(createPaperAccountBodyNameMax),
+  "initialBalance": zod.number().min(createPaperAccountBodyInitialBalanceMin)
+})
+
+export const CreatePaperAccountResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "currency": zod.string(),
+  "initialBalance": zod.number(),
+  "cashBalance": zod.number(),
+  "reservedBalance": zod.number(),
+  "realizedPnl": zod.number(),
+  "chargesPaid": zod.number(),
+  "status": zod.enum(['active', 'archived']),
+  "archivedAt": zod.coerce.date().nullish(),
+  "replacedByAccountId": zod.number().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const ResetPaperAccountParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ResetPaperAccountBody = zod.object({
+  "confirmation": zod.string()
+})
+
+export const ResetPaperAccountResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "currency": zod.string(),
+  "initialBalance": zod.number(),
+  "cashBalance": zod.number(),
+  "reservedBalance": zod.number(),
+  "realizedPnl": zod.number(),
+  "chargesPaid": zod.number(),
+  "status": zod.enum(['active', 'archived']),
+  "archivedAt": zod.coerce.date().nullish(),
+  "replacedByAccountId": zod.number().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const ListPaperTestRunsResponseItem = zod.object({
+  "id": zod.number(),
+  "accountId": zod.number(),
+  "name": zod.string(),
+  "status": zod.enum(['configured', 'running', 'stopped', 'completed', 'failed']),
+  "universe": zod.array(zod.string()),
+  "pollIntervalMs": zod.number(),
+  "maxPositions": zod.number(),
+  "maxTrades": zod.number(),
+  "riskPerTrade": zod.number(),
+  "dailyLossLimit": zod.number(),
+  "dailyProfitCap": zod.number(),
+  "autoTradingEnabled": zod.boolean(),
+  "sessionEndTime": zod.string(),
+  "startedAt": zod.coerce.date().nullish(),
+  "stoppedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const ListPaperTestRunsResponse = zod.array(ListPaperTestRunsResponseItem)
+
+
+
+export const createPaperTestRunBodyNameMax = 100;
+
+
+export const createPaperTestRunBodyUniverseMin = 20;
+export const createPaperTestRunBodyUniverseMax = 25;
+
+export const createPaperTestRunBodyPollIntervalMsMin = 1000;
+export const createPaperTestRunBodyPollIntervalMsMax = 300000;
+
+export const createPaperTestRunBodyMaxPositionsMax = 20;
+
+export const createPaperTestRunBodyMaxTradesMax = 100;
+
+export const createPaperTestRunBodyRiskPerTradeExclusiveMin = 0;
+
+export const createPaperTestRunBodyDailyLossLimitExclusiveMin = 0;
+
+export const createPaperTestRunBodyDailyProfitCapExclusiveMin = 0;
+
+export const createPaperTestRunBodySessionEndTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+
+export const CreatePaperTestRunBody = zod.object({
+  "accountId": zod.number().min(1),
+  "name": zod.string().min(1).max(createPaperTestRunBodyNameMax),
+  "universe": zod.array(zod.string().min(1)).min(createPaperTestRunBodyUniverseMin).max(createPaperTestRunBodyUniverseMax),
+  "pollIntervalMs": zod.number().min(createPaperTestRunBodyPollIntervalMsMin).max(createPaperTestRunBodyPollIntervalMsMax),
+  "maxPositions": zod.number().min(1).max(createPaperTestRunBodyMaxPositionsMax),
+  "maxTrades": zod.number().min(1).max(createPaperTestRunBodyMaxTradesMax),
+  "riskPerTrade": zod.number().gt(createPaperTestRunBodyRiskPerTradeExclusiveMin),
+  "dailyLossLimit": zod.number().gt(createPaperTestRunBodyDailyLossLimitExclusiveMin),
+  "dailyProfitCap": zod.number().gt(createPaperTestRunBodyDailyProfitCapExclusiveMin),
+  "autoTradingEnabled": zod.boolean(),
+  "sessionEndTime": zod.string().regex(createPaperTestRunBodySessionEndTimeRegExp)
+})
+
+export const CreatePaperTestRunResponse = zod.object({
+  "id": zod.number(),
+  "accountId": zod.number(),
+  "name": zod.string(),
+  "status": zod.enum(['configured', 'running', 'stopped', 'completed', 'failed']),
+  "universe": zod.array(zod.string()),
+  "pollIntervalMs": zod.number(),
+  "maxPositions": zod.number(),
+  "maxTrades": zod.number(),
+  "riskPerTrade": zod.number(),
+  "dailyLossLimit": zod.number(),
+  "dailyProfitCap": zod.number(),
+  "autoTradingEnabled": zod.boolean(),
+  "sessionEndTime": zod.string(),
+  "startedAt": zod.coerce.date().nullish(),
+  "stoppedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
 
 
 /**
@@ -542,7 +737,11 @@ export const GetWalletResponse = zod.object({
   "settledBalance": zod.number(),
   "withdrawableBalance": zod.number(),
   "dailyPnl": zod.number(),
-  "dailyPnlPercent": zod.number()
+  "dailyPnlPercent": zod.number(),
+  "cashBalance": zod.number(),
+  "investedBalance": zod.number(),
+  "equity": zod.number(),
+  "realizedPnl": zod.number()
 })
 
 
@@ -663,7 +862,11 @@ export const GetDashboardResponse = zod.object({
   "settledBalance": zod.number(),
   "withdrawableBalance": zod.number(),
   "dailyPnl": zod.number(),
-  "dailyPnlPercent": zod.number()
+  "dailyPnlPercent": zod.number(),
+  "cashBalance": zod.number(),
+  "investedBalance": zod.number(),
+  "equity": zod.number(),
+  "realizedPnl": zod.number()
 }),
   "activePositionsCount": zod.number(),
   "pendingSignalsCount": zod.number(),

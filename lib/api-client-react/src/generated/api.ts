@@ -36,10 +36,16 @@ import type {
   ListWalletLedgerParams,
   ModelPrediction,
   Order,
+  PaperAccount,
+  PaperAccountInput,
+  PaperAccountResetInput,
   PaperFill,
   PaperOrderInput,
   PaperOrderResult,
+  PaperSessionStartInput,
   PaperSessionStatus,
+  PaperTestRun,
+  PaperTestRunInput,
   PerformanceStats,
   Position,
   ProviderTestResult,
@@ -367,14 +373,14 @@ export const getStartPaperSessionUrl = () => {
   return `/api/paper/session/start`
 }
 
-export const startPaperSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<PaperSessionStatus> => {
+export const startPaperSession = async (paperSessionStartInput?: PaperSessionStartInput, options?: Parameters<typeof customFetch>[1]): Promise<PaperSessionStatus> => {
 
   return customFetch<PaperSessionStatus>(getStartPaperSessionUrl(),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(paperSessionStartInput)
   }
 );}
 
@@ -383,8 +389,8 @@ export const startPaperSession = async ( options?: Parameters<typeof customFetch
 
 
 export const getStartPaperSessionMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startPaperSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof startPaperSession>>, TError,void, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startPaperSession>>, TError,{data?: BodyType<PaperSessionStartInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startPaperSession>>, TError,{data?: BodyType<PaperSessionStartInput>}, TContext> => {
 
 const mutationKey = ['startPaperSession'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -396,10 +402,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startPaperSession>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startPaperSession>>, {data?: BodyType<PaperSessionStartInput>}> = (props) => {
+          const {data} = props ?? {};
 
-
-          return  startPaperSession(requestOptions)
+          return  startPaperSession(data,requestOptions)
         }
 
 
@@ -410,15 +416,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type StartPaperSessionMutationResult = NonNullable<Awaited<ReturnType<typeof startPaperSession>>>
-
+    export type StartPaperSessionMutationBody = BodyType<PaperSessionStartInput> | undefined
     export type StartPaperSessionMutationError = ErrorType<unknown>
 
     export const useStartPaperSession = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startPaperSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startPaperSession>>, TError,{data?: BodyType<PaperSessionStartInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof startPaperSession>>,
         TError,
-        void,
+        {data?: BodyType<PaperSessionStartInput>},
         TContext
       > => {
       return useMutation(getStartPaperSessionMutationOptions(options));
@@ -852,6 +858,344 @@ export function useListRecentPaperFills<TData = Awaited<ReturnType<typeof listRe
 
 
 
+
+export const getListPaperAccountsUrl = () => {
+
+
+
+
+  return `/api/paper/accounts`
+}
+
+export const listPaperAccounts = async ( options?: Parameters<typeof customFetch>[1]): Promise<PaperAccount[]> => {
+
+  return customFetch<PaperAccount[]>(getListPaperAccountsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPaperAccountsQueryKey = () => {
+    return [
+    `/api/paper/accounts`
+    ] as const;
+    }
+
+
+export const getListPaperAccountsQueryOptions = <TData = Awaited<ReturnType<typeof listPaperAccounts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPaperAccounts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPaperAccountsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPaperAccounts>>> = ({ signal }) => listPaperAccounts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPaperAccounts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPaperAccountsQueryResult = NonNullable<Awaited<ReturnType<typeof listPaperAccounts>>>
+export type ListPaperAccountsQueryError = ErrorType<unknown>
+
+
+
+export function useListPaperAccounts<TData = Awaited<ReturnType<typeof listPaperAccounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPaperAccounts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPaperAccountsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreatePaperAccountUrl = () => {
+
+
+
+
+  return `/api/paper/accounts`
+}
+
+export const createPaperAccount = async (paperAccountInput: PaperAccountInput, options?: Parameters<typeof customFetch>[1]): Promise<PaperAccount> => {
+
+  return customFetch<PaperAccount>(getCreatePaperAccountUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(paperAccountInput)
+  }
+);}
+
+
+
+
+
+export const getCreatePaperAccountMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaperAccount>>, TError,{data: BodyType<PaperAccountInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPaperAccount>>, TError,{data: BodyType<PaperAccountInput>}, TContext> => {
+
+const mutationKey = ['createPaperAccount'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPaperAccount>>, {data: BodyType<PaperAccountInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPaperAccount(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePaperAccountMutationResult = NonNullable<Awaited<ReturnType<typeof createPaperAccount>>>
+    export type CreatePaperAccountMutationBody = BodyType<PaperAccountInput>
+    export type CreatePaperAccountMutationError = ErrorType<unknown>
+
+    export const useCreatePaperAccount = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaperAccount>>, TError,{data: BodyType<PaperAccountInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createPaperAccount>>,
+        TError,
+        {data: BodyType<PaperAccountInput>},
+        TContext
+      > => {
+      return useMutation(getCreatePaperAccountMutationOptions(options));
+    }
+
+export const getResetPaperAccountUrl = (id: number,) => {
+
+
+
+
+  return `/api/paper/accounts/${id}/reset`
+}
+
+export const resetPaperAccount = async (id: number,
+    paperAccountResetInput: PaperAccountResetInput, options?: Parameters<typeof customFetch>[1]): Promise<PaperAccount> => {
+
+  return customFetch<PaperAccount>(getResetPaperAccountUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(paperAccountResetInput)
+  }
+);}
+
+
+
+
+
+export const getResetPaperAccountMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetPaperAccount>>, TError,{id: number;data: BodyType<PaperAccountResetInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetPaperAccount>>, TError,{id: number;data: BodyType<PaperAccountResetInput>}, TContext> => {
+
+const mutationKey = ['resetPaperAccount'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetPaperAccount>>, {id: number;data: BodyType<PaperAccountResetInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  resetPaperAccount(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetPaperAccountMutationResult = NonNullable<Awaited<ReturnType<typeof resetPaperAccount>>>
+    export type ResetPaperAccountMutationBody = BodyType<PaperAccountResetInput>
+    export type ResetPaperAccountMutationError = ErrorType<unknown>
+
+    export const useResetPaperAccount = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetPaperAccount>>, TError,{id: number;data: BodyType<PaperAccountResetInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resetPaperAccount>>,
+        TError,
+        {id: number;data: BodyType<PaperAccountResetInput>},
+        TContext
+      > => {
+      return useMutation(getResetPaperAccountMutationOptions(options));
+    }
+
+export const getListPaperTestRunsUrl = () => {
+
+
+
+
+  return `/api/paper/test-runs`
+}
+
+export const listPaperTestRuns = async ( options?: Parameters<typeof customFetch>[1]): Promise<PaperTestRun[]> => {
+
+  return customFetch<PaperTestRun[]>(getListPaperTestRunsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPaperTestRunsQueryKey = () => {
+    return [
+    `/api/paper/test-runs`
+    ] as const;
+    }
+
+
+export const getListPaperTestRunsQueryOptions = <TData = Awaited<ReturnType<typeof listPaperTestRuns>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPaperTestRuns>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPaperTestRunsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPaperTestRuns>>> = ({ signal }) => listPaperTestRuns({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPaperTestRuns>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPaperTestRunsQueryResult = NonNullable<Awaited<ReturnType<typeof listPaperTestRuns>>>
+export type ListPaperTestRunsQueryError = ErrorType<unknown>
+
+
+
+export function useListPaperTestRuns<TData = Awaited<ReturnType<typeof listPaperTestRuns>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPaperTestRuns>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPaperTestRunsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreatePaperTestRunUrl = () => {
+
+
+
+
+  return `/api/paper/test-runs`
+}
+
+export const createPaperTestRun = async (paperTestRunInput: PaperTestRunInput, options?: Parameters<typeof customFetch>[1]): Promise<PaperTestRun> => {
+
+  return customFetch<PaperTestRun>(getCreatePaperTestRunUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(paperTestRunInput)
+  }
+);}
+
+
+
+
+
+export const getCreatePaperTestRunMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaperTestRun>>, TError,{data: BodyType<PaperTestRunInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPaperTestRun>>, TError,{data: BodyType<PaperTestRunInput>}, TContext> => {
+
+const mutationKey = ['createPaperTestRun'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPaperTestRun>>, {data: BodyType<PaperTestRunInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPaperTestRun(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePaperTestRunMutationResult = NonNullable<Awaited<ReturnType<typeof createPaperTestRun>>>
+    export type CreatePaperTestRunMutationBody = BodyType<PaperTestRunInput>
+    export type CreatePaperTestRunMutationError = ErrorType<unknown>
+
+    export const useCreatePaperTestRun = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaperTestRun>>, TError,{data: BodyType<PaperTestRunInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createPaperTestRun>>,
+        TError,
+        {data: BodyType<PaperTestRunInput>},
+        TContext
+      > => {
+      return useMutation(getCreatePaperTestRunMutationOptions(options));
+    }
 
 export const getGetTodaySessionUrl = () => {
 

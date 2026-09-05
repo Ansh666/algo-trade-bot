@@ -79,7 +79,17 @@ export default function Dashboard() {
           <h2 className="text-2xl font-bold tracking-tight">Paper Trading Mission Control</h2>
           <p className="text-muted-foreground">Market-driven simulation only. Real-money execution is permanently disabled.</p>
         </div>
-        <Badge variant="destructive" className="w-fit">REAL-MONEY EXECUTION DISABLED</Badge>
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex gap-2">
+            <Badge variant="outline" className="border-primary text-primary" data-testid="badge-market-data">LIVE MARKET DATA</Badge>
+            <Badge variant="destructive" data-testid="badge-execution-status">PAPER EXECUTION</Badge>
+          </div>
+          {system?.streamingStatus === 'unavailable' && system?.transport === 'rest_polling' && (
+            <Badge variant="secondary" className="bg-warning text-warning-foreground border-warning" data-testid="badge-streaming-fallback">
+              STREAMING UNAVAILABLE / REST POLLING FALLBACK
+            </Badge>
+          )}
+        </div>
       </div>
 
       {(systemQuery.isError || dashboardQuery.isError || walletQuery.isError) && (
@@ -98,7 +108,7 @@ export default function Dashboard() {
             <div className="flex justify-between"><span className="text-muted-foreground">Readiness</span><span className={system?.marketLoopRunning ? "text-success font-semibold" : "text-warning font-semibold"}>{system?.marketLoopRunning ? "READY / LOOP RUNNING" : "NOT READY"}</span></div>
             <p className="border-t pt-2 text-xs text-muted-foreground">Last message: {providerTest.data?.message ?? "Provider not tested in this browser session."}</p>
             {providerTest.isError && <p className="text-xs text-destructive">{errorMessage(providerTest.error)}</p>}
-            <Button size="sm" variant="outline" className="w-full" disabled={pendingMutation} onClick={() => providerTest.mutate(undefined, { onSuccess: refreshTradingData })}>
+            <Button size="sm" variant="outline" className="w-full" disabled={pendingMutation} onClick={() => providerTest.mutate(undefined, { onSuccess: refreshTradingData })} data-testid="button-test-provider">
               <DatabaseZap className="mr-2 h-3.5 w-3.5" /> {providerTest.isPending ? "TESTING..." : "TEST CONNECTIVITY"}
             </Button>
           </CardContent>
@@ -110,10 +120,10 @@ export default function Dashboard() {
             <div className="flex justify-between"><span className="text-muted-foreground">Status</span><Badge variant={system?.sessionActive ? "success" : "outline"}>{system?.emergencyStopped ? "EMERGENCY STOPPED" : system?.sessionActive ? "ACTIVE" : "STOPPED"}</Badge></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Open positions</span><b>{positionsQuery.data?.length ?? 0}</b></div>
             <div className="grid grid-cols-2 gap-2">
-              <Button size="sm" disabled={pendingMutation || system?.sessionActive} onClick={() => startPaper.mutate(undefined, { onSuccess: refreshTradingData })}><Play className="mr-1 h-3.5 w-3.5" /> START</Button>
-              <Button size="sm" variant="outline" disabled={pendingMutation || !system?.sessionActive} onClick={() => stopPaper.mutate(undefined, { onSuccess: refreshTradingData })}><Square className="mr-1 h-3.5 w-3.5" /> STOP</Button>
+              <Button size="sm" disabled={pendingMutation || system?.sessionActive} onClick={() => startPaper.mutate({}, { onSuccess: refreshTradingData })} data-testid="button-start-paper"><Play className="mr-1 h-3.5 w-3.5" /> START</Button>
+              <Button size="sm" variant="outline" disabled={pendingMutation || !system?.sessionActive} onClick={() => stopPaper.mutate(undefined, { onSuccess: refreshTradingData })} data-testid="button-stop-paper"><Square className="mr-1 h-3.5 w-3.5" /> STOP</Button>
             </div>
-            <Button size="sm" variant="destructive" className="w-full" disabled={pendingMutation} onClick={() => emergencyStop.mutate(undefined, { onSuccess: refreshTradingData })}><OctagonX className="mr-1 h-3.5 w-3.5" /> EMERGENCY STOP</Button>
+            <Button size="sm" variant="destructive" className="w-full" disabled={pendingMutation} onClick={() => emergencyStop.mutate(undefined, { onSuccess: refreshTradingData })} data-testid="button-emergency-stop"><OctagonX className="mr-1 h-3.5 w-3.5" /> EMERGENCY STOP</Button>
             {(startPaper.isError || stopPaper.isError || emergencyStop.isError) && <p className="text-xs text-destructive">{errorMessage(startPaper.error ?? stopPaper.error ?? emergencyStop.error)}</p>}
           </CardContent>
         </Card>

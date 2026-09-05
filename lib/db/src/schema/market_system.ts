@@ -12,6 +12,8 @@ export const marketTicksTable = pgTable("market_ticks", {
   exchange: text("exchange").notNull().default("NSE"),
   segment: text("segment").notNull().default("CASH"),
   symbol: text("symbol").notNull(),
+  sessionId: integer("session_id"),
+  testRunId: integer("test_run_id").notNull().default(0),
   lastPrice: numeric("last_price", { precision: 16, scale: 4 }).notNull(),
   bid: numeric("bid", { precision: 16, scale: 4 }),
   ask: numeric("ask", { precision: 16, scale: 4 }),
@@ -27,6 +29,8 @@ export const marketCandlesTable = pgTable("market_candles", {
   exchange: text("exchange").notNull().default("NSE"),
   segment: text("segment").notNull().default("CASH"),
   symbol: text("symbol").notNull(),
+  sessionId: integer("session_id"),
+  testRunId: integer("test_run_id").notNull().default(0),
   interval: text("interval").notNull(),
   openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
   open: numeric("open", { precision: 16, scale: 4 }).notNull(),
@@ -35,7 +39,7 @@ export const marketCandlesTable = pgTable("market_candles", {
   close: numeric("close", { precision: 16, scale: 4 }).notNull(),
   volume: numeric("volume", { precision: 20, scale: 0 }).notNull().default("0"),
   ...auditColumns,
-}, (table) => [uniqueIndex("market_candles_identity_idx").on(table.provider, table.symbol, table.interval, table.openedAt)]);
+}, (table) => [uniqueIndex("market_candles_identity_idx").on(table.provider, table.testRunId, table.symbol, table.interval, table.openedAt)]);
 
 export const providerStatusTable = pgTable("provider_status", {
   id: serial("id").primaryKey(),
@@ -43,6 +47,9 @@ export const providerStatusTable = pgTable("provider_status", {
   connected: boolean("connected").notNull().default(false),
   isDemo: boolean("is_demo").notNull().default(false),
   message: text("message"),
+  transport: text("transport").notNull().default("rest_polling"),
+  streamingStatus: text("streaming_status").notNull().default("unavailable"),
+  consecutiveFailures: integer("consecutive_failures").notNull().default(0),
   lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
   lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
@@ -51,6 +58,7 @@ export const providerStatusTable = pgTable("provider_status", {
 export const modelPredictionsTable = pgTable("model_predictions", {
   id: serial("id").primaryKey(),
   sessionId: integer("session_id"),
+  testRunId: integer("test_run_id").notNull().default(0),
   symbol: text("symbol").notNull(),
   modelVersion: text("model_version").notNull(),
   isHeuristic: boolean("is_heuristic").notNull().default(false),
@@ -63,6 +71,7 @@ export const modelPredictionsTable = pgTable("model_predictions", {
 export const strategyDecisionsTable = pgTable("strategy_decisions", {
   id: serial("id").primaryKey(),
   sessionId: integer("session_id"),
+  testRunId: integer("test_run_id"),
   predictionId: integer("prediction_id"),
   symbol: text("symbol").notNull(),
   strategy: text("strategy").notNull(),
@@ -76,6 +85,7 @@ export const strategyDecisionsTable = pgTable("strategy_decisions", {
 export const riskDecisionsTable = pgTable("risk_decisions", {
   id: serial("id").primaryKey(),
   sessionId: integer("session_id"),
+  testRunId: integer("test_run_id"),
   strategyDecisionId: integer("strategy_decision_id"),
   approved: boolean("approved").notNull(),
   reason: text("reason").notNull(),
@@ -94,9 +104,43 @@ export const paperAccountsTable = pgTable("paper_accounts", {
   reservedBalance: numeric("reserved_balance", { precision: 16, scale: 2 }).notNull().default("0"),
   realizedPnl: numeric("realized_pnl", { precision: 16, scale: 2 }).notNull().default("0"),
   chargesPaid: numeric("charges_paid", { precision: 16, scale: 2 }).notNull().default("0"),
+  status: text("status", { enum: ["active", "archived"] }).notNull().default("active"),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  replacedByAccountId: integer("replaced_by_account_id"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
   ...auditColumns,
 });
+
+export const paperTestRunsTable = pgTable("paper_test_runs", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull(),
+  name: text("name").notNull(),
+  status: text("status", { enum: ["configured", "running", "stopped", "completed", "failed"] }).notNull().default("configured"),
+  universe: text("universe").array().notNull(),
+  pollIntervalMs: integer("poll_interval_ms").notNull().default(15000),
+  candleIntervals: integer("candle_intervals").array().notNull().default([1, 5]),
+  maxPositions: integer("max_positions").notNull().default(3),
+  maxTrades: integer("max_trades").notNull().default(10),
+  riskPerTrade: numeric("risk_per_trade", { precision: 14, scale: 2 }).notNull().default("500"),
+  dailyLossLimit: numeric("daily_loss_limit", { precision: 14, scale: 2 }).notNull().default("2000"),
+  dailyProfitCap: numeric("daily_profit_cap", { precision: 14, scale: 2 }).notNull().default("4000"),
+  autoTradingEnabled: boolean("auto_trading_enabled").notNull().default(false),
+  sessionEndTime: text("session_end_time").notNull().default("15:20"),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  stoppedAt: timestamp("stopped_at", { withTimezone: true }),
+  ...auditColumns,
+});
+
+export const featureSnapshotsTable = pgTable("feature_snapshots", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id"),
+  testRunId: integer("test_run_id").notNull().default(0),
+  symbol: text("symbol").notNull(),
+  interval: text("interval").notNull().default("5m"),
+  candleOpenedAt: timestamp("candle_opened_at", { withTimezone: true }).notNull(),
+  features: jsonb("features").notNull(),
+  ...auditColumns,
+}, (table) => [uniqueIndex("feature_snapshots_run_symbol_candle_idx").on(table.testRunId, table.symbol, table.interval, table.candleOpenedAt)]);
 
 export const paperOrdersTable = pgTable("paper_orders", {
   id: serial("id").primaryKey(),

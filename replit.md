@@ -17,7 +17,10 @@ _Replace the heading above with the project's name, and this line with one sente
   `MODEL_SERVICE_TOKEN`; without it, the model is marked `heuristic-demo-v1`.
 - Paper controls: `PAPER_INITIAL_BALANCE`, `PAPER_SLIPPAGE_BPS`,
   `PAPER_DAILY_LOSS_LIMIT`, `PAPER_DAILY_PROFIT_CAP`,
-  `PAPER_MAX_POSITIONS`, and `PAPER_MAX_TRADES`.
+  `PAPER_MAX_POSITIONS`, `PAPER_MAX_TRADES`, and `PAPER_RISK_PER_TRADE`.
+- Market polling: `NSE_UNIVERSE` (20-25 unique symbols),
+  `GROWW_REQUEST_TIMEOUT_MS`, `GROWW_REST_MAX_ATTEMPTS`, and
+  `GROWW_POLL_CONCURRENCY`. Streaming is explicitly unavailable.
 - `LIVE_EXECUTION_ENABLED` defaults false. No live broker order transport exists.
 
 ## Stack
@@ -35,7 +38,10 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Groww remains primary market data; unverified streaming protocols are never guessed.
+- Database state is authoritative for accounts, runs, sessions, and positions.
+- Paper account reset archives and replaces an account, preserving all history.
+- Broker execution is hard-blocked; no live order transport is implemented.
 
 ## Product
 

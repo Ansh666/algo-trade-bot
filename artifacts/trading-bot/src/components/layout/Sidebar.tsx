@@ -10,6 +10,7 @@ import {
   Settings,
   ShieldAlert,
   Terminal,
+  Beaker,
 } from "lucide-react";
 import { useGetTodaySession } from "@workspace/api-client-react";
 
@@ -18,6 +19,7 @@ export function Sidebar() {
 
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/paper-testing", label: "Paper Testing", icon: Beaker },
     { href: "/positions", label: "Positions", icon: Activity },
     { href: "/trades", label: "Trade History", icon: BarChart2 },
     { href: "/signals", label: "Live Signals", icon: Crosshair },

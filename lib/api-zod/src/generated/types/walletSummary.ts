@@ -16,4 +16,8 @@ export interface WalletSummary {
   withdrawableBalance: number;
   dailyPnl: number;
   dailyPnlPercent: number;
+  cashBalance: number;
+  investedBalance: number;
+  equity: number;
+  realizedPnl: number;
 }

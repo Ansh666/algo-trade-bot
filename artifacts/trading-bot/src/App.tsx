@@ -7,6 +7,7 @@ import { Shell } from '@/components/layout/Shell';
 
 // Pages
 import Dashboard from '@/pages/Dashboard';
+import PaperTesting from '@/pages/PaperTesting';
 import Positions from '@/pages/Positions';
 import Trades from '@/pages/Trades';
 import Signals from '@/pages/Signals';
@@ -22,6 +23,7 @@ function Router() {
     <Shell>
       <Switch>
         <Route path="/" component={Dashboard} />
+        <Route path="/paper-testing" component={PaperTesting} />
         <Route path="/positions" component={Positions} />
         <Route path="/trades" component={Trades} />
         <Route path="/signals" component={Signals} />

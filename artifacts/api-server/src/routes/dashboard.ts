@@ -57,6 +57,8 @@ router.get("/dashboard", async (req, res): Promise<void> => {
       mode: (settings?.tradingMode as "paper" | "live") ?? "paper",
       emergencyStopped: false,
       provider: process.env.MARKET_DATA_PROVIDER ?? "groww",
+      accountId: account?.id ?? null,
+      testRunId: null,
       lastHeartbeatAt: null,
       realizedPnl: "0",
       unrealizedPnl: "0",
@@ -73,17 +75,23 @@ router.get("/dashboard", async (req, res): Promise<void> => {
   }
 
   const reservedBalance = parseFloat(account?.reservedBalance?.toString() ?? "0");
+  const cashBalance = parseFloat(account?.cashBalance?.toString() ?? "0");
+  const investedBalance = activePositions.reduce((sum, position) => sum + parseFloat(position.positionValue?.toString() ?? "0"), 0);
   const unrealizedPnl = activePositions.reduce((sum, p) => sum + parseFloat(p.unrealizedPnl?.toString() ?? "0"), 0);
   const realizedUnsettledPnl = parseFloat(account?.realizedPnl?.toString() ?? session.realizedPnl?.toString() ?? "0");
   const dailyPnl = realizedUnsettledPnl + unrealizedPnl;
 
   const wallet = {
     allocatedBalance: allocatedCapital,
-    availableBalance: parseFloat(account?.cashBalance?.toString() ?? "0") - reservedBalance,
+    availableBalance: cashBalance - reservedBalance,
     reservedBalance,
+    cashBalance,
+    investedBalance,
+    equity: cashBalance + unrealizedPnl,
+    realizedPnl: realizedUnsettledPnl,
     unrealizedPnl,
     realizedUnsettledPnl,
-    settledBalance: parseFloat(account?.cashBalance?.toString() ?? "0"),
+    settledBalance: cashBalance,
     withdrawableBalance: Math.max(0, realizedUnsettledPnl),
     dailyPnl,
     dailyPnlPercent: allocatedCapital > 0 ? (dailyPnl / allocatedCapital) * 100 : 0,

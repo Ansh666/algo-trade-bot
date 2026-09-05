@@ -5,10 +5,17 @@
  * AI Trading Bot API - Intraday stock trading with risk management
  * OpenAPI spec version: 0.1.0
  */
+import type { ProviderTestResultStreamingStatus } from './providerTestResultStreamingStatus';
+import type { ProviderTestResultTransport } from './providerTestResultTransport';
 
 export interface ProviderTestResult {
   connected: boolean;
   provider: string;
   isDemo: boolean;
   message: string;
+  transport: ProviderTestResultTransport;
+  streamingStatus: ProviderTestResultStreamingStatus;
+  lastCheckedAt: Date;
+  /** @nullable */
+  lastSuccessAt?: Date | null;
 }

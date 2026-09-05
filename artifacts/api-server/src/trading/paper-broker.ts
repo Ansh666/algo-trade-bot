@@ -3,16 +3,19 @@ import type { Quote } from "./market-data";
 export type Side = "buy" | "sell";
 export type PaperOrderInput = { symbol: string; side: Side; quantity: number; stopLoss: number; target: number };
 export type PaperPosition = PaperOrderInput & { id: number; entryPrice: number; reserved: number; charges: number; highWatermark: number; lowWatermark: number };
-export type RiskState = { sessionActive: boolean; emergencyStopped: boolean; dailyPnl: number; dailyLossLimit: number; dailyProfitCap: number; maxPositions: number; maxTrades: number };
+export type RiskState = { sessionActive: boolean; emergencyStopped: boolean; dailyPnl: number; dailyLossLimit: number; dailyProfitCap: number; maxPositions: number; maxTrades: number; riskPerTrade?: number };
 export function assessRisk(order: PaperOrderInput, quote: Quote, state: RiskState, available: number, openPositions: number, trades: number) {
   if (!state.sessionActive || state.emergencyStopped) return { approved: false, reason: "Paper session is not accepting orders" };
   if (state.dailyPnl <= -state.dailyLossLimit || state.dailyPnl >= state.dailyProfitCap) return { approved: false, reason: "Daily P&L limit reached" };
   if (openPositions >= state.maxPositions) return { approved: false, reason: "Maximum open positions reached" };
   if (trades >= state.maxTrades) return { approved: false, reason: "Maximum daily trades reached" };
   if (!Number.isInteger(order.quantity) || order.quantity <= 0) return { approved: false, reason: "Quantity must be a positive integer" };
+  if (order.side === "buy" && (order.stopLoss >= quote.lastPrice || order.target <= quote.lastPrice)) return { approved: false, reason: "Long stop and target must bracket entry price" };
+  if (order.side === "sell" && (order.stopLoss <= quote.lastPrice || order.target >= quote.lastPrice)) return { approved: false, reason: "Short stop and target must bracket entry price" };
   const risk = Math.abs(quote.lastPrice - order.stopLoss);
   const reward = Math.abs(order.target - quote.lastPrice);
   if (risk <= 0 || reward / risk < 2) return { approved: false, reason: "Minimum 1:2 risk/reward is required" };
+  if (state.riskPerTrade && risk * order.quantity > state.riskPerTrade) return { approved: false, reason: "Per-trade risk limit exceeded" };
   if (quote.lastPrice * order.quantity > available) return { approved: false, reason: "Insufficient available paper balance" };
   return { approved: true, reason: "Approved" };
 }
@@ -81,9 +84,12 @@ export class PaperBroker {
     return { positionId: id, symbol: position.symbol, exitPrice, grossPnl, charges: position.charges + exitCharges, pnl, reason };
   }
   emergencyStop(quotes: Map<string, Quote>) {
+    return this.stopSession(quotes, "emergency_stop");
+  }
+  stopSession(quotes: Map<string, Quote>, reason = "session_stop") {
     const positions = [...this.positions.values()];
     for (const position of positions) if (!quotes.has(position.symbol)) throw new Error(`A current quote is required to close ${position.symbol}`);
-    return positions.map((position) => this.close(position.id, quotes.get(position.symbol)!, "emergency_stop"));
+    return positions.map((position) => this.close(position.id, quotes.get(position.symbol)!, reason));
   }
 }
 

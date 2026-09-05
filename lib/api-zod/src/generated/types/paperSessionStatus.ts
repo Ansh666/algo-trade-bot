@@ -8,8 +8,18 @@
 
 export interface PaperSessionStatus {
   active: boolean;
+  /** @nullable */
+  sessionId?: number | null;
+  /** @nullable */
+  testRunId?: number | null;
+  accountId: number;
   emergencyStopped: boolean;
   openPositions: number;
   availableBalance: number;
+  cashBalance: number;
+  reservedBalance: number;
+  invested: number;
+  equity: number;
   realizedPnl: number;
+  unrealizedPnl: number;
 }

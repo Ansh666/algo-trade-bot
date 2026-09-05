@@ -9,6 +9,7 @@ export const tradesTable = pgTable("trades", {
   symbol: text("symbol").notNull(),
   positionId: integer("position_id"),
   sessionId: integer("session_id"),
+  testRunId: integer("test_run_id"),
   accountId: integer("account_id"),
   paperOrderId: integer("paper_order_id"),
   entryPrice: numeric("entry_price", { precision: 12, scale: 4 }).notNull(),

@@ -73,6 +73,11 @@ paths:
     post:
       operationId: startPaperSession
       tags: [trading-system]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaperSessionStartInput" }
       responses:
         "200":
           description: Paper session started
@@ -152,6 +157,72 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/PaperFill" } }
+
+  /paper/accounts:
+    get:
+      operationId: listPaperAccounts
+      tags: [trading-system]
+      responses:
+        "200":
+          description: Virtual accounts, including archived history
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/PaperAccount" } }
+    post:
+      operationId: createPaperAccount
+      tags: [trading-system]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaperAccountInput" }
+      responses:
+        "201":
+          description: Virtual account created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaperAccount" }
+  /paper/accounts/{id}/reset:
+    post:
+      operationId: resetPaperAccount
+      tags: [trading-system]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: number } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaperAccountResetInput" }
+      responses:
+        "201":
+          description: Replacement account created; prior history archived
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaperAccount" }
+  /paper/test-runs:
+    get:
+      operationId: listPaperTestRuns
+      tags: [trading-system]
+      responses:
+        "200":
+          description: Configured and historical paper test runs
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/PaperTestRun" } }
+    post:
+      operationId: createPaperTestRun
+      tags: [trading-system]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaperTestRunInput" }
+      responses:
+        "201":
+          description: Paper test run configured
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaperTestRun" }
 
   /sessions/today:
     get:
@@ -515,7 +586,7 @@ components:
   schemas:
     TradingSystemStatus:
       type: object
-      required: [mode, liveExecutionEnabled, sessionActive, emergencyStopped, provider, demo, marketLoopRunning]
+      required: [mode, liveExecutionEnabled, sessionActive, emergencyStopped, provider, demo, marketLoopRunning, transport, streamingStatus]
       properties:
         mode: { type: string, enum: [paper] }
         liveExecutionEnabled: { type: boolean }
@@ -524,14 +595,20 @@ components:
         provider: { type: string }
         demo: { type: boolean }
         marketLoopRunning: { type: boolean }
+        transport: { type: string, enum: [rest_polling] }
+        streamingStatus: { type: string, enum: [unavailable] }
     ProviderTestResult:
       type: object
-      required: [connected, provider, isDemo, message]
+      required: [connected, provider, isDemo, message, transport, streamingStatus, lastCheckedAt]
       properties:
         connected: { type: boolean }
         provider: { type: string }
         isDemo: { type: boolean }
         message: { type: string }
+        transport: { type: string, enum: [rest_polling] }
+        streamingStatus: { type: string, enum: [unavailable] }
+        lastCheckedAt: { type: string, format: date-time }
+        lastSuccessAt: { type: ["string", "null"], format: date-time }
     HistorySyncInput:
       type: object
       required: [symbol, from, to]
@@ -550,13 +627,88 @@ components:
         candles: { type: number }
     PaperSessionStatus:
       type: object
-      required: [active, emergencyStopped, openPositions, availableBalance, realizedPnl]
+      required: [active, emergencyStopped, openPositions, accountId, cashBalance, reservedBalance, invested, availableBalance, equity, realizedPnl, unrealizedPnl]
       properties:
         active: { type: boolean }
+        sessionId: { type: ["number", "null"] }
+        testRunId: { type: ["number", "null"] }
+        accountId: { type: number }
         emergencyStopped: { type: boolean }
         openPositions: { type: number }
         availableBalance: { type: number }
+        cashBalance: { type: number }
+        reservedBalance: { type: number }
+        invested: { type: number }
+        equity: { type: number }
         realizedPnl: { type: number }
+        unrealizedPnl: { type: number }
+    PaperSessionStartInput:
+      type: object
+      properties:
+        testRunId: { type: number, minimum: 1 }
+        accountId: { type: number, minimum: 1 }
+    PaperAccount:
+      type: object
+      required: [id, name, currency, initialBalance, cashBalance, reservedBalance, realizedPnl, chargesPaid, status, createdAt]
+      properties:
+        id: { type: number }
+        name: { type: string }
+        currency: { type: string }
+        initialBalance: { type: number }
+        cashBalance: { type: number }
+        reservedBalance: { type: number }
+        realizedPnl: { type: number }
+        chargesPaid: { type: number }
+        status: { type: string, enum: [active, archived] }
+        archivedAt: { type: ["string", "null"], format: date-time }
+        replacedByAccountId: { type: ["number", "null"] }
+        createdAt: { type: string, format: date-time }
+    PaperAccountInput:
+      type: object
+      required: [name, initialBalance]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        initialBalance: { type: number, minimum: 1000 }
+    PaperAccountResetInput:
+      type: object
+      required: [confirmation]
+      properties:
+        confirmation: { type: string }
+    PaperTestRun:
+      type: object
+      required: [id, accountId, name, status, universe, pollIntervalMs, maxPositions, maxTrades, riskPerTrade, dailyLossLimit, dailyProfitCap, autoTradingEnabled, sessionEndTime, createdAt]
+      properties:
+        id: { type: number }
+        accountId: { type: number }
+        name: { type: string }
+        status: { type: string, enum: [configured, running, stopped, completed, failed] }
+        universe: { type: array, items: { type: string } }
+        pollIntervalMs: { type: number }
+        maxPositions: { type: number }
+        maxTrades: { type: number }
+        riskPerTrade: { type: number }
+        dailyLossLimit: { type: number }
+        dailyProfitCap: { type: number }
+        autoTradingEnabled: { type: boolean }
+        sessionEndTime: { type: string }
+        startedAt: { type: ["string", "null"], format: date-time }
+        stoppedAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+    PaperTestRunInput:
+      type: object
+      required: [accountId, name, universe, pollIntervalMs, maxPositions, maxTrades, riskPerTrade, dailyLossLimit, dailyProfitCap, autoTradingEnabled, sessionEndTime]
+      properties:
+        accountId: { type: number, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        universe: { type: array, minItems: 20, maxItems: 25, uniqueItems: true, items: { type: string, minLength: 1 } }
+        pollIntervalMs: { type: number, minimum: 1000, maximum: 300000 }
+        maxPositions: { type: number, minimum: 1, maximum: 20 }
+        maxTrades: { type: number, minimum: 1, maximum: 100 }
+        riskPerTrade: { type: number, exclusiveMinimum: 0 }
+        dailyLossLimit: { type: number, exclusiveMinimum: 0 }
+        dailyProfitCap: { type: number, exclusiveMinimum: 0 }
+        autoTradingEnabled: { type: boolean }
+        sessionEndTime: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
     PaperOrderInput:
       type: object
       required: [symbol, side, quantity, stopLoss, target]
@@ -620,6 +772,21 @@ components:
       properties:
         status:
           type: string
+          enum: [ok, degraded]
+        database:
+          type: object
+          required: [connected]
+          properties:
+            connected: { type: boolean }
+            message: { type: string }
+        marketData:
+          type: object
+          required: [connected, provider]
+          properties:
+            connected: { type: boolean }
+            provider: { type: string }
+            message: { type: string }
+            lastSuccessAt: { type: ["string", "null"], format: date-time }
 
     TradingSession:
       type: object
@@ -995,6 +1162,10 @@ components:
         - withdrawableBalance
         - dailyPnl
         - dailyPnlPercent
+        - cashBalance
+        - investedBalance
+        - equity
+        - realizedPnl
       properties:
         allocatedBalance:
           type: number
@@ -1013,6 +1184,14 @@ components:
         dailyPnl:
           type: number
         dailyPnlPercent:
+          type: number
+        cashBalance:
+          type: number
+        investedBalance:
+          type: number
+        equity:
+          type: number
+        realizedPnl:
           type: number
 
     WalletLedgerEntry:

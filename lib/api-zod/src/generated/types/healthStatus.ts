@@ -5,7 +5,12 @@
  * AI Trading Bot API - Intraday stock trading with risk management
  * OpenAPI spec version: 0.1.0
  */
+import type { HealthStatusDatabase } from './healthStatusDatabase';
+import type { HealthStatusMarketData } from './healthStatusMarketData';
+import type { HealthStatusStatus } from './healthStatusStatus';
 
 export interface HealthStatus {
-  status: string;
+  status: HealthStatusStatus;
+  database?: HealthStatusDatabase;
+  marketData?: HealthStatusMarketData;
 }

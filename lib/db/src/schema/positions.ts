@@ -30,6 +30,7 @@ export const positionsTable = pgTable("positions", {
   entryOrderId: integer("entry_order_id"),
   stopOrderId: integer("stop_order_id"),
   sessionId: integer("session_id"),
+  testRunId: integer("test_run_id"),
   accountId: integer("account_id"),
   paperOrderId: integer("paper_order_id"),
   entryAt: timestamp("entry_at", { withTimezone: true }).notNull().defaultNow(),

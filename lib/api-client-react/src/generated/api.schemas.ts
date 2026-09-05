@@ -12,6 +12,20 @@ export const TradingSystemStatusMode = {
   paper: 'paper',
 } as const;
 
+export type TradingSystemStatusTransport = typeof TradingSystemStatusTransport[keyof typeof TradingSystemStatusTransport];
+
+
+export const TradingSystemStatusTransport = {
+  rest_polling: 'rest_polling',
+} as const;
+
+export type TradingSystemStatusStreamingStatus = typeof TradingSystemStatusStreamingStatus[keyof typeof TradingSystemStatusStreamingStatus];
+
+
+export const TradingSystemStatusStreamingStatus = {
+  unavailable: 'unavailable',
+} as const;
+
 export interface TradingSystemStatus {
   mode: TradingSystemStatusMode;
   liveExecutionEnabled: boolean;
@@ -20,13 +34,34 @@ export interface TradingSystemStatus {
   provider: string;
   demo: boolean;
   marketLoopRunning: boolean;
+  transport: TradingSystemStatusTransport;
+  streamingStatus: TradingSystemStatusStreamingStatus;
 }
+
+export type ProviderTestResultTransport = typeof ProviderTestResultTransport[keyof typeof ProviderTestResultTransport];
+
+
+export const ProviderTestResultTransport = {
+  rest_polling: 'rest_polling',
+} as const;
+
+export type ProviderTestResultStreamingStatus = typeof ProviderTestResultStreamingStatus[keyof typeof ProviderTestResultStreamingStatus];
+
+
+export const ProviderTestResultStreamingStatus = {
+  unavailable: 'unavailable',
+} as const;
 
 export interface ProviderTestResult {
   connected: boolean;
   provider: string;
   isDemo: boolean;
   message: string;
+  transport: ProviderTestResultTransport;
+  streamingStatus: ProviderTestResultStreamingStatus;
+  lastCheckedAt: string;
+  /** @nullable */
+  lastSuccessAt?: string | null;
 }
 
 export interface HistorySyncInput {
@@ -50,10 +85,138 @@ export interface HistorySyncResult {
 
 export interface PaperSessionStatus {
   active: boolean;
+  /** @nullable */
+  sessionId?: number | null;
+  /** @nullable */
+  testRunId?: number | null;
+  accountId: number;
   emergencyStopped: boolean;
   openPositions: number;
   availableBalance: number;
+  cashBalance: number;
+  reservedBalance: number;
+  invested: number;
+  equity: number;
   realizedPnl: number;
+  unrealizedPnl: number;
+}
+
+export interface PaperSessionStartInput {
+  /** @minimum 1 */
+  testRunId?: number;
+  /** @minimum 1 */
+  accountId?: number;
+}
+
+export type PaperAccountStatus = typeof PaperAccountStatus[keyof typeof PaperAccountStatus];
+
+
+export const PaperAccountStatus = {
+  active: 'active',
+  archived: 'archived',
+} as const;
+
+export interface PaperAccount {
+  id: number;
+  name: string;
+  currency: string;
+  initialBalance: number;
+  cashBalance: number;
+  reservedBalance: number;
+  realizedPnl: number;
+  chargesPaid: number;
+  status: PaperAccountStatus;
+  /** @nullable */
+  archivedAt?: string | null;
+  /** @nullable */
+  replacedByAccountId?: number | null;
+  createdAt: string;
+}
+
+export interface PaperAccountInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /** @minimum 1000 */
+  initialBalance: number;
+}
+
+export interface PaperAccountResetInput {
+  confirmation: string;
+}
+
+export type PaperTestRunStatus = typeof PaperTestRunStatus[keyof typeof PaperTestRunStatus];
+
+
+export const PaperTestRunStatus = {
+  configured: 'configured',
+  running: 'running',
+  stopped: 'stopped',
+  completed: 'completed',
+  failed: 'failed',
+} as const;
+
+export interface PaperTestRun {
+  id: number;
+  accountId: number;
+  name: string;
+  status: PaperTestRunStatus;
+  universe: string[];
+  pollIntervalMs: number;
+  maxPositions: number;
+  maxTrades: number;
+  riskPerTrade: number;
+  dailyLossLimit: number;
+  dailyProfitCap: number;
+  autoTradingEnabled: boolean;
+  sessionEndTime: string;
+  /** @nullable */
+  startedAt?: string | null;
+  /** @nullable */
+  stoppedAt?: string | null;
+  createdAt: string;
+}
+
+export interface PaperTestRunInput {
+  /** @minimum 1 */
+  accountId: number;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * @minItems 20
+     * @maxItems 25
+     * @items.minLength 1
+     */
+  universe: string[];
+  /**
+     * @minimum 1000
+     * @maximum 300000
+     */
+  pollIntervalMs: number;
+  /**
+     * @minimum 1
+     * @maximum 20
+     */
+  maxPositions: number;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  maxTrades: number;
+  /** @exclusiveMinimum 0 */
+  riskPerTrade: number;
+  /** @exclusiveMinimum 0 */
+  dailyLossLimit: number;
+  /** @exclusiveMinimum 0 */
+  dailyProfitCap: number;
+  autoTradingEnabled: boolean;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  sessionEndTime: string;
 }
 
 export type PaperOrderInputSide = typeof PaperOrderInputSide[keyof typeof PaperOrderInputSide];
@@ -161,8 +324,31 @@ export interface PaperFill {
   createdAt: string;
 }
 
+export type HealthStatusStatus = typeof HealthStatusStatus[keyof typeof HealthStatusStatus];
+
+
+export const HealthStatusStatus = {
+  ok: 'ok',
+  degraded: 'degraded',
+} as const;
+
+export type HealthStatusDatabase = {
+  connected: boolean;
+  message?: string;
+};
+
+export type HealthStatusMarketData = {
+  connected: boolean;
+  provider: string;
+  message?: string;
+  /** @nullable */
+  lastSuccessAt?: string | null;
+};
+
 export interface HealthStatus {
-  status: string;
+  status: HealthStatusStatus;
+  database?: HealthStatusDatabase;
+  marketData?: HealthStatusMarketData;
 }
 
 export type TradingSessionStatus = typeof TradingSessionStatus[keyof typeof TradingSessionStatus];
@@ -441,6 +627,10 @@ export interface WalletSummary {
   withdrawableBalance: number;
   dailyPnl: number;
   dailyPnlPercent: number;
+  cashBalance: number;
+  investedBalance: number;
+  equity: number;
+  realizedPnl: number;
 }
 
 export type WalletLedgerEntryType = typeof WalletLedgerEntryType[keyof typeof WalletLedgerEntryType];

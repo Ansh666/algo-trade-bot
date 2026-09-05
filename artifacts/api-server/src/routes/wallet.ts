@@ -18,7 +18,7 @@ function todayStart(): Date {
 }
 
 router.get("/wallet", async (req, res): Promise<void> => {
-  const [account] = await db.select().from(paperAccountsTable).orderBy(desc(paperAccountsTable.id)).limit(1);
+  const [account] = await db.select().from(paperAccountsTable).where(eq(paperAccountsTable.status, "active")).orderBy(desc(paperAccountsTable.id)).limit(1);
   const allocatedBalance = parseFloat(account?.initialBalance?.toString() ?? "0");
 
   // Get active positions to compute reserved and unrealized
@@ -33,10 +33,10 @@ router.get("/wallet", async (req, res): Promise<void> => {
         "protected",
         "trailing_active",
         "exit_submitted",
-      ]), isNotNull(positionsTable.paperOrderId)
+      ]), isNotNull(positionsTable.paperOrderId), eq(positionsTable.accountId, account?.id ?? -1)
     ));
 
-  const reservedBalance = activePositions.reduce(
+  const investedBalance = activePositions.reduce(
     (sum, p) => sum + parseFloat(p.positionValue?.toString() ?? "0"),
     0
   );
@@ -56,9 +56,10 @@ router.get("/wallet", async (req, res): Promise<void> => {
 
   const realizedUnsettledPnl = parseFloat(account?.realizedPnl?.toString() ?? "0");
   const settledBalance = parseFloat(account?.cashBalance?.toString() ?? "0");
-  const availableBalance = settledBalance - parseFloat(account?.reservedBalance?.toString() ?? "0");
-  const withdrawableBalance = Math.max(0, realizedUnsettledPnl);
-  const dailyPnl = realizedUnsettledPnl + unrealizedPnl;
+  const reservedBalance = parseFloat(account?.reservedBalance?.toString() ?? "0");
+  const availableBalance = settledBalance - reservedBalance;
+  const withdrawableBalance = Math.max(0, availableBalance);
+  const dailyPnl = parseFloat(session?.realizedPnl?.toString() ?? "0") + unrealizedPnl;
   const dailyPnlPercent = allocatedBalance > 0 ? (dailyPnl / allocatedBalance) * 100 : 0;
 
   const wallet = {
@@ -71,6 +72,10 @@ router.get("/wallet", async (req, res): Promise<void> => {
     withdrawableBalance,
     dailyPnl,
     dailyPnlPercent,
+    cashBalance: settledBalance,
+    investedBalance,
+    equity: settledBalance + unrealizedPnl,
+    realizedPnl: realizedUnsettledPnl,
   };
 
   res.json(GetWalletResponse.parse(normalizeApiData(wallet)));

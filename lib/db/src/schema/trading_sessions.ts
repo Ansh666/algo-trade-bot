@@ -11,6 +11,8 @@ export const tradingSessionsTable = pgTable("trading_sessions", {
   mode: text("mode", { enum: ["paper", "live"] }).notNull().default("paper"),
   emergencyStopped: boolean("emergency_stopped").notNull().default(false),
   provider: text("provider").notNull().default("groww"),
+  accountId: integer("account_id"),
+  testRunId: integer("test_run_id"),
   lastHeartbeatAt: timestamp("last_heartbeat_at", { withTimezone: true }),
   realizedPnl: numeric("realized_pnl", { precision: 12, scale: 2 }).notNull().default("0"),
   unrealizedPnl: numeric("unrealized_pnl", { precision: 12, scale: 2 }).notNull().default("0"),

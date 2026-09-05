@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { TradingSystemStatusMode } from './tradingSystemStatusMode';
+import type { TradingSystemStatusStreamingStatus } from './tradingSystemStatusStreamingStatus';
+import type { TradingSystemStatusTransport } from './tradingSystemStatusTransport';
 
 export interface TradingSystemStatus {
   mode: TradingSystemStatusMode;
@@ -15,4 +17,6 @@ export interface TradingSystemStatus {
   provider: string;
   demo: boolean;
   marketLoopRunning: boolean;
+  transport: TradingSystemStatusTransport;
+  streamingStatus: TradingSystemStatusStreamingStatus;
 }

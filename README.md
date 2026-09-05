@@ -28,7 +28,8 @@ This project is designed for **paper trading first**. It combines market indicat
 | Risk and session settings | Available |
 | Groww live and historical market data | Available with server credential |
 | Live order execution | Planned |
-| Automated Parent/Child orchestration | Planned |
+| Automated risk-approved paper entries | Available per test-run configuration |
+| Groww streaming | Explicitly unavailable; resilient REST polling is used |
 
 This is a software project, not financial advice. Trading involves substantial risk; paper trading and backtesting do not guarantee live results.
 
@@ -63,6 +64,14 @@ Optional remote model inference uses `MODEL_SERVICE_URL` and
 `MODEL_SERVICE_TOKEN`; otherwise predictions are visibly versioned
 `heuristic-demo-v1`. These credentials are never returned by the API.
 
+Paper testing supports multiple virtual accounts and named test runs. Each run
+captures its 20-25 symbol NSE universe, polling interval, per-trade risk,
+position/trade limits, daily P&L limits, automation flag, and session-end time.
+Ticks, 1-minute/5-minute candles, features, model/strategy/risk decisions,
+orders, fills, positions, and trades retain session/test-run identifiers.
+Account reset requires the exact phrase `RESET PAPER ACCOUNT <id>` and archives
+the old account rather than deleting its history.
+
 Start the API server:
 
 ```bash
@@ -91,6 +100,9 @@ The schema is managed with Drizzle. The seed process creates the sample paper-tr
 - Every position should have a defined stop-loss before execution.
 - Daily loss limits and emergency controls should remain available.
 - Broker credentials belong in secure environment storage, never in source control.
+- Groww is the default provider. Because no verified official streaming contract
+  exists in this repository, the backend reports streaming as unavailable and
+  uses bounded-concurrency REST polling with retries.
 
 ## License
 
